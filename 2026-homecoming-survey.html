@@ -82,15 +82,8 @@
   .opt input{display:none;}
   .dot{width:16px;height:16px;border-radius:50%;border:2px solid var(--line); flex-shrink:0;}
   .opt.selected .dot{border-color:var(--sage); background:radial-gradient(var(--sage) 0 40%, transparent 44%);}
-  .chk{width:16px;height:16px;border-radius:50%;border:2px solid var(--line); flex-shrink:0; position:relative;}
-  .opt.selected .chk{border-color:var(--sage); background:var(--sage);}
-  .opt.selected .chk::after{
-    content:"";
-    position:absolute; left:5px; top:2px;
-    width:4px; height:8px;
-    border:solid #fff; border-width:0 2px 2px 0;
-    transform:rotate(40deg);
-  }
+  .chk{width:16px;height:16px;border-radius:50%;border:2px solid var(--line); flex-shrink:0;}
+  .opt.selected .chk{border-color:var(--sage); background:radial-gradient(var(--sage) 0 40%, transparent 44%);}
   textarea, .etc-input{
     width:100%; border:1px solid var(--line); border-radius:10px;
     padding:12px 14px; font-family:inherit; font-size:16px; color:var(--ink);
