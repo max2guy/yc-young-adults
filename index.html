@@ -54,6 +54,13 @@
     font-size:14px; opacity:.9; max-width:340px; margin:0 auto;
   }
   .wrap{max-width:560px; margin:0 auto; padding:0 20px;}
+  .year-label{
+    font-family:'Noto Serif KR',serif;
+    font-size:20px; font-weight:800; color:var(--sage-dark);
+    margin:44px 0 0; padding-bottom:8px; border-bottom:2px solid var(--sage-dark);
+  }
+  .year-label:first-child{margin-top:28px;}
+  .year-label + .section-label{margin-top:20px;}
   .section-label{
     font-family:'Noto Serif KR',serif;
     font-size:15px; font-weight:700; color:var(--sage-dark);
@@ -160,14 +167,21 @@ function render(){
     wrap.innerHTML = `<div class="empty-note">아직 등록된 자료가 없습니다.</div>`;
     return;
   }
-  const byCat = {};
-  RESOURCES.forEach(r => { (byCat[r.category] = byCat[r.category] || []).push(r); });
+  // 연도별(date의 앞 4자리) → 분류별로 묶어서 표시. 최신 연도가 위.
+  const byYear = {};
+  RESOURCES.forEach(r => {
+    const y = r.date.slice(0,4);
+    ((byYear[y] = byYear[y] || {})[r.category] = byYear[y][r.category] || []).push(r);
+  });
 
   let html = "";
-  Object.keys(byCat).forEach(cat=>{
-    html += `<div class="section-label">${cat}</div>`;
-    byCat[cat].forEach(r=>{
-      html += `
+  Object.keys(byYear).sort((a,b)=>b-a).forEach(y=>{
+    html += `<div class="year-label">${y}년 자료</div>`;
+    const byCat = byYear[y];
+    Object.keys(byCat).forEach(cat=>{
+      html += `<div class="section-label">${cat}</div>`;
+      byCat[cat].forEach(r=>{
+        html += `
         <a class="card-link" href="${r.href}">
           <div class="card-top">
             <span class="card-title">${r.title}</span>
@@ -175,6 +189,7 @@ function render(){
           </div>
           <div class="card-desc">${r.desc}</div>
         </a>`;
+      });
     });
   });
   wrap.innerHTML = html;
