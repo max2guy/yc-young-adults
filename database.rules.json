@@ -1,0 +1,20 @@
+{
+  "rules": {
+    "homecoming2026": {
+      "responses": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "retreat2026": {
+      "responses": {
+        ".read": true,
+        ".write": true
+      }
+    },
+    "members": {
+      ".read": true,
+      ".write": true
+    }
+  }
+}

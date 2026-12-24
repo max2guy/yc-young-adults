@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#4A6155">
+<title>청년부 명단 | 연천장로교회</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --cream:#FBF7EE; --ink:#2E332C; --muted:#6d6d63;
+    --sage:#4A6155; --sage-dark:#39493F; --gold:#C9A227;
+    --line:#E4DCC9; --card:#FFFFFF;
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  body{margin:0; background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',sans-serif; line-height:1.55; padding-bottom:48px;}
+  .topbar{position:sticky; top:0; z-index:10; background:var(--cream); border-bottom:1px solid var(--line); padding-top:env(safe-area-inset-top);}
+  .topbar-inner{display:flex; align-items:center; gap:12px; max-width:640px; margin:0 auto; padding:0 16px; height:52px;}
+  .back{display:inline-flex; align-items:center; height:34px; padding:0 12px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); font-size:13px; font-weight:700; text-decoration:none;}
+  .topbar-title{font-size:14px; font-weight:700; color:var(--sage-dark);}
+  .wrap{max-width:640px; margin:0 auto; padding:0 16px;}
+  .head{background:linear-gradient(160deg,var(--sage),var(--sage-dark)); color:#fff; border-radius:16px; padding:22px 22px 20px; margin:18px 0;}
+  .head .eyebrow{font-size:12px; opacity:.8;}
+  .head h1{font-family:'Noto Serif KR',serif; font-size:24px; margin:4px 0 0;}
+  .head .total{font-size:13px; opacity:.9; margin-top:4px;}
+  .grid{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start;}
+  .col{min-width:0;}
+  .col-head{display:flex; align-items:center; gap:6px; padding-bottom:8px; border-bottom:2px solid var(--sage-dark); margin-bottom:10px;}
+  .col-title{font-family:'Noto Serif KR',serif; font-size:16px; font-weight:700; color:var(--sage-dark);}
+  .col-count{font-size:12px; font-weight:700; color:var(--gold);}
+  .add{margin-left:auto; height:30px; padding:0 10px; border-radius:8px; border:1px solid var(--sage); background:#fff; color:var(--sage-dark); font:700 12px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .list{display:flex; flex-direction:column; gap:6px;}
+  .chip{width:100%; text-align:left; padding:9px 14px; border-radius:12px; border:1px solid var(--line); background:var(--card); font:700 14px 'Noto Sans KR',sans-serif; color:var(--ink); cursor:pointer; overflow-wrap:anywhere;}
+  .chip[aria-expanded="true"]{border-color:var(--sage); background:#F1F5F1;}
+  .detail{margin-top:4px; padding:10px 12px; border:1px solid var(--line); border-radius:12px; background:var(--card);}
+  .row{margin-bottom:6px; font-size:13px;}
+  .row .label{display:block; font-size:11px; font-weight:700; color:var(--muted);}
+  .row .value{overflow-wrap:anywhere;}
+  .row a{color:var(--sage-dark);}
+  .actions{display:flex; gap:8px; margin-top:8px;}
+  .actions button{font:700 12px 'Noto Sans KR',sans-serif; padding:6px 12px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--ink); cursor:pointer;}
+  .empty{font-size:12px; color:var(--muted); padding:4px 2px;}
+  .modal{display:none; position:fixed; inset:0; z-index:20; align-items:center; justify-content:center; padding:16px;}
+  .modal.open{display:flex;}
+  .backdrop{position:absolute; inset:0; background:rgba(46,51,44,.5);}
+  .box{position:relative; width:100%; max-width:380px; max-height:90vh; overflow-y:auto; background:#fff; border-radius:16px; padding:20px;}
+  .box h2{font-family:'Noto Serif KR',serif; font-size:18px; margin:0 0 8px; color:var(--sage-dark);}
+  .box label{display:block; font-size:12px; font-weight:700; color:var(--muted); margin:10px 0 4px;}
+  .box input,.box select{width:100%; height:42px; padding:0 10px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:16px 'Noto Sans KR',sans-serif;}
+  .box-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:18px;}
+  .box-actions button{height:40px; padding:0 18px; border-radius:10px; border:1px solid var(--line); background:#fff; font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .box-actions button[type="submit"]{background:var(--sage-dark); border-color:var(--sage-dark); color:#fff;}
+  .box-actions button:disabled{opacity:.5;}
+  [hidden]{display:none !important;}
+</style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="back" href="index.html">← 돌아가기</a>
+      <span class="topbar-title">청년부 명단</span>
+    </div>
+  </header>
+
+  <div class="wrap">
+    <div class="head">
+      <div class="eyebrow">연천장로교회 청년부</div>
+      <h1>청년부 명단</h1>
+      <div class="total" id="total">불러오는 중…</div>
+    </div>
+
+    <div class="grid">
+      <section class="col">
+        <div class="col-head">
+          <span class="col-title">학생</span>
+          <span class="col-count" id="count-학생"></span>
+          <button type="button" class="add" data-add="학생">+ 추가</button>
+        </div>
+        <div class="list" id="list-학생"></div>
+      </section>
+      <section class="col">
+        <div class="col-head">
+          <span class="col-title">직장인</span>
+          <span class="col-count" id="count-직장인"></span>
+          <button type="button" class="add" data-add="직장인">+ 추가</button>
+        </div>
+        <div class="list" id="list-직장인"></div>
+      </section>
+    </div>
+  </div>
+
+  <div class="modal" id="modal">
+    <div class="backdrop" id="backdrop"></div>
+    <div class="box">
+      <h2 id="modal-title">청년 추가</h2>
+      <form id="form">
+        <label for="f-type">구분</label>
+        <select id="f-type">
+          <option value="학생">학생</option>
+          <option value="직장인">직장인</option>
+        </select>
+
+        <label for="f-name">이름</label>
+        <input id="f-name" type="text" required maxlength="30">
+
+        <label for="f-phone">전화번호</label>
+        <input id="f-phone" type="tel" placeholder="010-0000-0000" maxlength="20">
+
+        <label for="f-birthday">생일</label>
+        <input id="f-birthday" type="text" placeholder="YYYY-MM-DD" maxlength="10">
+
+        <div data-for="학생">
+          <label for="f-school">학교</label>
+          <input id="f-school" type="text" maxlength="50">
+        </div>
+        <div data-for="직장인">
+          <label for="f-company">직장 이름</label>
+          <input id="f-company" type="text" maxlength="50">
+          <label for="f-job">직업</label>
+          <input id="f-job" type="text" maxlength="50">
+        </div>
+
+        <label for="f-address">주소</label>
+        <input id="f-address" type="text" maxlength="120">
+
+        <div class="box-actions">
+          <button type="button" id="cancel">취소</button>
+          <button type="submit" id="save">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script>
+const firebaseConfig = {
+  databaseURL: "https://yc-young-adults-default-rtdb.firebaseio.com",
+  projectId: "yc-young-adults"
+};
+const DB_PATH = "members";
+// 삭제 핀: 중고등부 명단과 동일 (SHA-256)
+const PIN_HASH = "b6c7470ca0e1b2126ca179990624575fd44cc6506bfc544022970fe83b74ebdf";
+
+// 구분별 상세 항목. 여기에 없는 항목은 저장하지 않습니다.
+const TYPES = {
+  "학생":   [["phone","전화번호"],["birthday","생일"],["school","학교"],["address","주소"]],
+  "직장인": [["phone","전화번호"],["birthday","생일"],["company","직장 이름"],["job","직업"],["address","주소"]]
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.database();
+const $ = id => document.getElementById(id);
+const counts = {};
+let editing = null; // {type, key} — 추가일 때는 null
+
+// DB는 누구나 쓸 수 있으므로, 값은 항상 textContent로만 넣습니다.
+function el(tag, className, text){
+  const node = document.createElement(tag);
+  if(className) node.className = className;
+  if(text !== undefined) node.textContent = text;
+  return node;
+}
+
+function buildItem(type, key, data){
+  const item = el("div");
+  const chip = el("button", "chip", String(data.name || "(이름 없음)"));
+  chip.type = "button";
+  chip.setAttribute("aria-expanded", "false");
+
+  const detail = el("div", "detail");
+  detail.hidden = true;
+  TYPES[type].forEach(([field, label])=>{
+    const row = el("div", "row");
+    row.appendChild(el("span", "label", label));
+    const value = String(data[field] || "-");
+    if(field === "phone" && /^[0-9+\- ]{7,}$/.test(value)){
+      const link = el("a", "value", value);
+      link.href = "tel:" + value.replace(/[^0-9+]/g, "");
+      row.appendChild(link);
+    } else {
+      row.appendChild(el("span", "value", value));
+    }
+    detail.appendChild(row);
+  });
+
+  const actions = el("div", "actions");
+  const editBtn = el("button", "", "수정");
+  const delBtn = el("button", "", "삭제");
+  editBtn.type = delBtn.type = "button";
+  editBtn.onclick = ()=> openModal(type, key, data);
+  delBtn.onclick = ()=> removeMember(type, key, data.name);
+  actions.append(editBtn, delBtn);
+  detail.appendChild(actions);
+
+  chip.onclick = ()=>{
+    detail.hidden = !detail.hidden;
+    chip.setAttribute("aria-expanded", String(!detail.hidden));
+  };
+  item.append(chip, detail);
+  return item;
+}
+
+function updateTotal(){
+  const types = Object.keys(TYPES);
+  if(!types.every(t => t in counts)) return;
+  $("total").textContent = "총 " + types.reduce((sum,t)=> sum + counts[t], 0) + "명";
+}
+
+Object.keys(TYPES).forEach(type=>{
+  db.ref(DB_PATH + "/" + type).on("value", snap=>{
+    const val = snap.val() || {};
+    const keys = Object.keys(val).filter(k => val[k] && typeof val[k] === "object")
+      .sort((a,b)=> String(val[a].name || "").localeCompare(String(val[b].name || ""), "ko"));
+    const list = $("list-" + type);
+    list.replaceChildren(...keys.map(k => buildItem(type, k, val[k])));
+    if(!keys.length) list.appendChild(el("div", "empty", "아직 없습니다"));
+    counts[type] = keys.length;
+    $("count-" + type).textContent = keys.length + "명";
+    updateTotal();
+  }, ()=>{
+    $("total").textContent = "명단을 불러오지 못했습니다.";
+  });
+});
+
+function showFields(type){
+  document.querySelectorAll("[data-for]").forEach(box => box.hidden = box.dataset.for !== type);
+}
+
+function openModal(type, key, data){
+  editing = key ? {type, key} : null;
+  $("form").reset();
+  $("modal-title").textContent = editing ? "정보 수정" : "청년 추가";
+  $("f-type").value = type;
+  showFields(type);
+  if(data){
+    $("f-name").value = data.name || "";
+    TYPES[type].forEach(([field])=> $("f-" + field).value = data[field] || "");
+  }
+  $("modal").classList.add("open");
+  $("f-name").focus();
+}
+
+function closeModal(){
+  $("modal").classList.remove("open");
+  editing = null;
+}
+
+$("f-type").onchange = e => showFields(e.target.value);
+$("cancel").onclick = closeModal;
+$("backdrop").onclick = closeModal;
+document.querySelectorAll("[data-add]").forEach(btn => btn.onclick = ()=> openModal(btn.dataset.add));
+
+$("form").onsubmit = e=>{
+  e.preventDefault();
+  const type = $("f-type").value;
+  const record = { name: $("f-name").value.trim() };
+  if(!record.name){ alert("이름을 입력하세요."); return; }
+  TYPES[type].forEach(([field])=> record[field] = $("f-" + field).value.trim());
+
+  // 구분을 바꾸면 새 위치 저장과 이전 위치 삭제를 한 번에 처리합니다.
+  const updates = {};
+  const sameType = editing && editing.type === type;
+  const key = sameType ? editing.key : db.ref(DB_PATH + "/" + type).push().key;
+  updates[type + "/" + key] = record;
+  if(editing && !sameType) updates[editing.type + "/" + editing.key] = null;
+
+  $("save").disabled = true;
+  db.ref(DB_PATH).update(updates)
+    .then(closeModal)
+    .catch(err => alert("저장 실패: " + err.message))
+    .finally(()=> $("save").disabled = false);
+};
+
+async function removeMember(type, key, name){
+  const pin = prompt('"' + (name || "이 청년") + '" 정보를 삭제하려면 핀코드를 입력하세요:');
+  if(!pin) return;
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
+  const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
+  if(hash !== PIN_HASH){ alert("핀코드가 틀렸습니다."); return; }
+  db.ref(DB_PATH + "/" + type + "/" + key).remove()
+    .catch(err => alert("삭제 실패: " + err.message));
+}
+</script>
+</body>
+</html>
