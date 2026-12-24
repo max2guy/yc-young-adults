@@ -31,6 +31,7 @@
   .cover .go{width:100%; max-width:320px; height:56px; border:0; border-radius:999px; background:var(--gold); color:var(--deep); font:700 17px 'Noto Sans KR',sans-serif; cursor:pointer; box-shadow:0 12px 30px rgba(0,0,0,.28);}
   .cover .go:active{transform:scale(.98);}
   .cover .time{font-size:12px; color:rgba(255,255,255,.6); margin:14px 0 0;}
+  .cover .again{margin-top:14px; border:0; background:none; color:rgba(255,255,255,.75); font:13px 'Noto Sans KR',sans-serif; text-decoration:underline; cursor:pointer;}
   @media (prefers-reduced-motion:no-preference){
     .cover > *{animation:rise .7s ease both;}
     .cover > :nth-child(2){animation-delay:.08s}.cover > :nth-child(3){animation-delay:.16s}.cover > :nth-child(4){animation-delay:.24s}
@@ -76,7 +77,8 @@
     <div class="theme">닮음에서 이음으로</div>
     <p class="lead">더 가까이 함께하려고 청년부 명단을 새로 정리합니다. 당신의 이야기를 들려주세요.</p>
     <button type="button" class="go" id="start">나를 소개하기</button>
-    <p class="time">1분이면 충분해요</p>
+    <p class="time" id="time">1분이면 충분해요</p>
+    <button type="button" class="again" id="again" hidden>다른 사람으로 새로 입력하기</button>
   </section>
 
   <header class="top" id="top" hidden>
@@ -161,7 +163,8 @@
     <div class="card done" id="done" hidden>
       <svg class="logo" viewBox="0 0 80 80" aria-hidden="true"><path d="M40 67C40 56 38.5 49 40 37" fill="none" stroke="#4A6155" stroke-width="3.5" stroke-linecap="round"/><path d="M39.4 46C36 31 24 24 9 26C11 41 24 50 39.4 46Z" fill="#8FB083"/><path d="M40 37C39 20 52 8 71 10C71 28 58 41 40 37Z" fill="#D9B65A"/><path d="M39 45.5C32 40 25 35 17 31.5M41 36C48 29 55 22 63 17" fill="none" stroke="#FFFFFF" stroke-opacity=".75" stroke-width="1.6" stroke-linecap="round"/><path d="M22 72C31 66 49 66 58 72" fill="none" stroke="#4A6155" stroke-width="3.5" stroke-linecap="round"/></svg>
       <h2>함께해 주셔서 고마워요</h2>
-      <p>잘 받았습니다. 창을 닫으셔도 됩니다.<br>고칠 내용이 있으면 담당자에게 말씀해 주세요.</p>
+      <p><span id="done-msg">잘 받았습니다.</span> 창을 닫으셔도 됩니다.<br>잘못 입력했다면 바로 고칠 수 있어요.</p>
+      <button type="button" class="submit" id="edit">내 정보 수정하기</button>
     </div>
   </main>
 
@@ -217,23 +220,76 @@ const FIELDS = {
   "직장인": ["phone","birthday","blood","mbti","company","job","address","verse","praise","food"]
 };
 
+// 이 휴대폰에서 보낸 내 항목을 기억해 두고, 다시 열면 고칠 수 있게 합니다.
+const STORE = "ycRosterEntry";
+let mine = null;
+try{ mine = JSON.parse(localStorage.getItem(STORE)); }catch(e){}
+function remember(entry){
+  mine = entry;
+  try{ entry ? localStorage.setItem(STORE, JSON.stringify(entry)) : localStorage.removeItem(STORE); }catch(e){}
+  const saved = !!(mine && FIELDS[mine.type]);
+  $("start").textContent = saved ? "내 정보 수정하기" : "나를 소개하기";
+  $("time").hidden = saved;
+  $("again").hidden = !saved;
+}
+
 let agreedAt = "";
-$("start").addEventListener("click", ()=>{
+let editing = false;
+
+function showPage(part){
   $("intro").hidden = true;
   $("top").hidden = false;
   $("wrap").hidden = false;
+  ["consent","form","done"].forEach(id => $(id).hidden = id !== part);
   window.scrollTo(0,0);
-});
+}
+function showFields(type){
+  document.querySelectorAll("[data-for]").forEach(box => box.hidden = box.dataset.for !== type);
+}
+function resetForm(){
+  $("form").reset();
+  showFields(null);
+  $("send").disabled = false;
+  $("send").textContent = editing ? "수정 저장" : "보내기";
+}
+function startNew(){
+  editing = false;
+  resetForm();
+  showPage("consent");
+}
+async function startEdit(){
+  let data = mine.record;
+  try{
+    // 담당자가 고친 내용이 있으면 그것을 먼저 불러옵니다.
+    const snap = await db.ref("members/" + mine.type + "/" + mine.key).get();
+    if(!snap.exists()){
+      alert("명단에서 이전 입력을 찾지 못했습니다. 새로 입력해 주세요.");
+      remember(null);
+      startNew();
+      return;
+    }
+    data = snap.val();
+  }catch(e){ /* 명단 읽기가 잠겼거나 연결이 끊기면 이 휴대폰에 저장한 내용을 씁니다 */ }
+  editing = true;
+  resetForm();
+  document.querySelector('input[name="type"][value="' + mine.type + '"]').checked = true;
+  showFields(mine.type);
+  $("f-name").value = data.name || "";
+  FIELDS[mine.type].forEach(f => $("f-" + f).value = data[f] || "");
+  agreedAt = data.agreedAt || mine.record.agreedAt || new Date().toISOString();
+  showPage("form");
+}
+
+$("start").addEventListener("click", ()=> mine && FIELDS[mine.type] ? startEdit() : startNew());
+$("again").addEventListener("click", startNew);
+$("edit").addEventListener("click", startEdit);
 $("agree").addEventListener("click", ()=>{
   agreedAt = new Date().toISOString();
-  $("consent").hidden = true;
-  $("form").hidden = false;
-  window.scrollTo(0,0);
+  showPage("form");
 });
 
 $("form").addEventListener("change", e=>{
-  if(e.target.name !== "type") return;
-  document.querySelectorAll("[data-for]").forEach(box => box.hidden = box.dataset.for !== e.target.value);
+  if(e.target.name === "type") showFields(e.target.value);
 });
 
 $("form").addEventListener("submit", e=>{
@@ -243,21 +299,27 @@ $("form").addEventListener("submit", e=>{
   if(!type){ alert("학생부 / 직장부를 골라 주세요."); return; }
   if(!record.name){ alert("이름을 입력해 주세요."); return; }
   FIELDS[type].forEach(f => record[f] = $("f-" + f).value.trim());
-
   record.agreedAt = agreedAt;
+
+  // 수정은 같은 항목을 덮어씁니다. 구분을 바꾸면 이전 위치는 함께 지웁니다.
+  const key = editing ? mine.key : db.ref("members/" + type).push().key;
+  const updates = {};
+  updates[type + "/" + key] = record;
+  if(editing && mine.type !== type) updates[mine.type + "/" + key] = null;
 
   $("send").disabled = true;
   $("send").textContent = "보내는 중…";
-  db.ref("members/" + type).push(record).then(()=>{
-    $("form").hidden = true;
-    $("done").hidden = false;
-    window.scrollTo(0,0);
+  db.ref("members").update(updates).then(()=>{
+    $("done-msg").textContent = editing ? "수정했습니다." : "잘 받았습니다.";
+    remember({type, key, record});
+    showPage("done");
   }).catch(()=>{
     alert("보내지 못했습니다. 잠시 후 다시 시도해 주세요.");
     $("send").disabled = false;
-    $("send").textContent = "보내기";
+    $("send").textContent = editing ? "수정 저장" : "보내기";
   });
 });
+remember(mine);
 </script>
 </body>
 </html>
