@@ -68,6 +68,8 @@
   .p-quick{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px;}
   .p-quick a{display:flex; align-items:center; justify-content:center; height:44px; border-radius:999px; background:#fff; color:#26352C; font-weight:700; font-size:14px; text-decoration:none;}
   .p-quick button{grid-column:1 / -1; height:46px; border:0; border-radius:999px; background:#D9B65A; color:#26352C; font:700 15px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .p-quick button{display:flex; align-items:center; justify-content:center; gap:8px;}
+  .p-quick button svg{width:21px; height:21px; flex:none;}
   .kakao{background:#FFF6DE; border:1px solid #F0DFAE; border-radius:14px; padding:14px; margin:16px 0 0; font-size:13px; text-align:center; word-break:keep-all;}
   .kakao a{display:flex; align-items:center; justify-content:center; height:46px; margin:10px 0 6px; border-radius:999px; background:#26352C; color:#fff; font-weight:700; font-size:15px; text-decoration:none;}
   .kakao small{color:var(--muted);}
@@ -348,7 +350,9 @@ function showProfile(data){
       a.href = scheme + ":" + phone.replace(/[^0-9+]/g, "");
       quick.appendChild(a);
     });
-    const save = el("button", "", "📇 번호 저장하기");
+    const save = el("button");
+    // 고정된 아이콘 문자열만 넣습니다(DB 값은 넣지 않음).
+    save.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="15" height="18" rx="2.5"/><circle cx="12.5" cy="9.5" r="2.5"/><path d="M8.5 17c.6-2.4 2.2-3.5 4-3.5s3.4 1.1 4 3.5"/><path d="M3 7.5h3M3 12h3M3 16.5h3"/></svg>번호 저장하기';
     save.type = "button";
     save.onclick = ()=> saveContact(data);
     quick.appendChild(save);
