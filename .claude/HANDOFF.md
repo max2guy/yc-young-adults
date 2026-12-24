@@ -29,6 +29,9 @@
 - `2026-summer-retreat-survey.html`, `2026-homecoming-survey.html` — 설문 + `#admin` 결과 화면
 - `*-plan*.pdf` + `pdf-viewer.html` — 계획서
 
+## 입력 자동 정리
+- 전화번호·생일 자동 하이픈: `formatPhone`, `formatBirthday`, `autoHyphen` (`join.html`, `roster.html`에 같은 코드, 함께 수정할 것)
+
 ## 다음으로 할 수 있는 작업
 - 자료 수집 후 명단 잠금
 - 명단 내보내기(CSV) 등 필요 시 추가

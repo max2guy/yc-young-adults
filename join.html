@@ -85,7 +85,7 @@
       <input id="f-phone" type="tel" placeholder="010-0000-0000" maxlength="20" autocomplete="tel">
 
       <label class="label" for="f-birthday">생일</label>
-      <input id="f-birthday" type="text" placeholder="예) 2000-03-15" maxlength="10">
+      <input id="f-birthday" type="text" inputmode="numeric" placeholder="예) 20000315" maxlength="10" pattern="\d{4}-\d{2}-\d{2}" title="태어난 해 4자리부터 8자리 숫자로 입력해 주세요 (예: 20000315)">
 
       <label class="label" for="f-blood">혈액형</label>
       <select id="f-blood"><option value="">선택 안 함</option><option>A형</option><option>B형</option><option>O형</option><option>AB형</option><option>모름</option></select>
@@ -129,6 +129,42 @@ firebase.initializeApp({
 });
 const db = firebase.database();
 const $ = id => document.getElementById(id);
+
+// 전화번호·생일: 숫자만 입력해도 하이픈이 자동으로 들어갑니다.
+function formatPhone(v){
+  let d = v.replace(/^\s*\+82\s*0?/, "0").replace(/\D/g, "");
+  if(d.startsWith("02")){
+    d = d.slice(0,10);
+    if(d.length < 3) return d;
+    if(d.length < 6) return d.slice(0,2) + "-" + d.slice(2);
+    const mid = d.length < 10 ? 5 : 6;
+    return d.slice(0,2) + "-" + d.slice(2,mid) + "-" + d.slice(mid);
+  }
+  d = d.slice(0,11);
+  if(d.length < 4) return d;
+  const mid = (d.startsWith("010") || d.length === 11) ? 7 : 6;
+  if(d.length <= mid) return d.slice(0,3) + "-" + d.slice(3);
+  return d.slice(0,3) + "-" + d.slice(3,mid) + "-" + d.slice(mid);
+}
+function formatBirthday(v){
+  const d = v.replace(/\D/g, "").slice(0,8);
+  if(d.length < 5) return d;
+  if(d.length < 7) return d.slice(0,4) + "-" + d.slice(4);
+  return d.slice(0,4) + "-" + d.slice(4,6) + "-" + d.slice(6);
+}
+function autoHyphen(input, format){
+  input.addEventListener("input", ()=>{
+    // 중간을 고칠 때 커서가 끝으로 튀지 않게 위치를 유지합니다.
+    const before = input.value.slice(0, input.selectionStart).replace(/\D/g, "").length;
+    const next = format(input.value);
+    input.value = next;
+    let pos = 0, seen = 0;
+    while(pos < next.length && seen < before){ if(/\d/.test(next[pos])) seen++; pos++; }
+    input.setSelectionRange(pos, pos);
+  });
+}
+autoHyphen($("f-phone"), formatPhone);
+autoHyphen($("f-birthday"), formatBirthday);
 // roster.html 의 TYPES 와 같은 항목이어야 합니다.
 const FIELDS = {
   "학생":   ["phone","birthday","blood","mbti","school","address","verse"],
