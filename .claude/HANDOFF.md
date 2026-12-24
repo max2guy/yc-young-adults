@@ -25,7 +25,7 @@
 ## 주요 파일
 - `index.html` — 자료실 허브. `RESOURCES` 배열에 추가, `date` 앞 4자리로 연도 분류
 - `roster.html` — 청년부 명단 (단일 파일). 삭제 핀은 중고등부 명단과 동일
-- `roster.html` 목록은 2단 이름 버튼, 누르면 프로필 시트(`showProfile`), 번호 저장은 vCard(`saveContact`: iOS는 열기, 안드로이드는 다운로드, 카톡 안에서는 외부 브라우저로). 실기기 확인 필요. 사용자가 목록 모양은 그대로 두길 원함
+- `roster.html` 목록은 2단 이름 버튼, 누르면 프로필 시트(`showProfile`), 번호 저장은 vCard(`saveContact`: iOS는 열기, 안드로이드는 다운로드, 카톡 안에서는 외부 브라우저로). 2026-12-24 아이폰·안드로이드 실기기와 카카오톡 경로 동작 확인됨(사용자). 사용자가 목록 모양은 그대로 두길 원함
 - `join.html` — 카톡으로 보내는 본인 정보 입력 페이지. 보낸 항목의 `{type,key,record}`를 localStorage `ycRosterEntry`에 저장해 본인이 다시 고칠 수 있음(자기 항목만 읽고 씀, 명단을 잠그면 저장된 사본으로 채움). 화면 순서는 안내 → 개인정보 동의 → 입력 → 완료, 동의 일시는 `agreedAt`. 혈액형(`blood`)·MBTI(`mbti`)·학생부 학년(`grade`)·성경구절(`verse`)·찬양(`praise`)·음식(`food`) 포함. 항목은 `roster.html`의 `TYPES`와 맞출 것
 - `2026-summer-retreat-survey.html`, `2026-homecoming-survey.html` — 설문 + `#admin` 결과 화면
 - `*-plan*.pdf` + `pdf-viewer.html` — 계획서
