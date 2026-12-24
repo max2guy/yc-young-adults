@@ -4,63 +4,89 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#4A6155">
-<title>청년부 명단 입력 | 연천장로교회</title>
+<meta name="theme-color" content="#26352C">
+<title>우리, 서로를 알아가요 | 연천장로교회 청년부</title>
 <meta property="og:type" content="website">
-<meta property="og:title" content="청년부 명단 입력">
-<meta property="og:description" content="연천장로교회 청년부 — 본인 정보를 입력해 주세요 (1분)">
+<meta property="og:title" content="우리, 서로를 알아가요 🌿">
+<meta property="og:description" content="2027 연천장로교회 청년부 명단 — 당신의 이야기를 들려주세요 (1분)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
-  :root{--cream:#FBF7EE; --ink:#2E332C; --muted:#6d6d63; --sage:#4A6155; --sage-dark:#39493F; --line:#E4DCC9;}
+  :root{--cream:#FBF7EE; --ink:#2B312A; --muted:#6f6e63; --sage:#4A6155; --deep:#26352C; --gold:#D9B65A; --line:#E6DECB;}
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
-  body{margin:0; background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',sans-serif; line-height:1.55; padding-bottom:calc(40px + env(safe-area-inset-bottom));}
-  .wrap{max-width:460px; margin:0 auto; padding:0 16px;}
-  .head{background:linear-gradient(160deg,var(--sage),var(--sage-dark)); color:#fff; border-radius:16px; padding:24px 22px; margin:18px 0;}
-  .head .eyebrow{font-size:12px; opacity:.8;}
-  .head h1{font-family:'Noto Serif KR',serif; font-size:23px; margin:4px 0 6px;}
-  .head p{font-size:13.5px; opacity:.92; margin:0;}
-  .card{background:#fff; border:1px solid var(--line); border-radius:16px; padding:20px;}
-  .label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:14px 0 5px;}
-  .card > .label:first-child{margin-top:0;}
-  .types{display:grid; grid-template-columns:1fr 1fr; gap:8px;}
-  .types input{position:absolute; opacity:0; width:1px; height:1px;}
-  .types span{display:flex; align-items:center; justify-content:center; height:48px; border:2px solid var(--line); border-radius:12px; font-weight:700; cursor:pointer;}
-  .types input:checked + span{border-color:var(--sage); background:#F1F5F1; color:var(--sage-dark);}
-  .types input:focus-visible + span{outline:2px solid var(--sage-dark); outline-offset:2px;}
-  input[type=text],input[type=tel],select{width:100%; height:46px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:16px 'Noto Sans KR',sans-serif;}
-  .consent-title{font-family:'Noto Serif KR',serif; font-size:18px; color:var(--sage-dark); margin:0 0 12px;}
-  .terms{margin:0; font-size:13.5px;}
-  .terms dt{font-size:12px; font-weight:700; color:var(--muted); margin-top:10px;}
-  .terms dd{margin:2px 0 0;}
-  .notice{font-size:12px; color:var(--muted); margin:16px 0 0;}
-  .submit{width:100%; height:50px; margin-top:14px; border:0; border-radius:12px; background:var(--sage-dark); color:#fff; font:700 16px 'Noto Sans KR',sans-serif; cursor:pointer;}
-  .submit:disabled{opacity:.5;}
-  .intro{text-align:center; padding:30px 20px 22px;}
-  .intro h2{font-family:'Noto Serif KR',serif; font-size:20px; line-height:1.5; color:var(--sage-dark); margin:0 0 12px; word-break:keep-all;}
-  .intro p{font-size:14.5px; color:var(--muted); margin:0 0 10px; word-break:keep-all;}
-  .done{text-align:center; padding:36px 20px;}
-  .done h2{font-family:'Noto Serif KR',serif; font-size:21px; color:var(--sage-dark); margin:0 0 8px;}
-  .done p{font-size:14px; color:var(--muted); margin:0;}
+  body{margin:0; background:var(--cream); color:var(--ink); font-family:'Noto Sans KR',sans-serif; line-height:1.6; word-break:keep-all;}
+  h1,h2,h3{font-family:'Noto Serif KR',serif;}
   [hidden]{display:none !important;}
+
+  /* 첫 화면 */
+  .cover{min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; color:#fff;
+    padding:calc(32px + env(safe-area-inset-top)) 28px calc(32px + env(safe-area-inset-bottom));
+    background:radial-gradient(120% 80% at 50% 0%, #557062 0%, var(--sage) 35%, var(--deep) 100%);}
+  .rings{width:132px; height:84px; margin-bottom:28px;}
+  .cover .eyebrow{font-size:12px; letter-spacing:.22em; color:var(--gold); font-weight:700; margin:0 0 14px;}
+  .cover h1{font-size:36px; line-height:1.35; letter-spacing:-.01em; margin:0;}
+  .cover .theme{display:flex; align-items:center; gap:12px; margin:22px 0; font:500 14px 'Noto Serif KR',serif; color:rgba(255,255,255,.85);}
+  .cover .theme::before,.cover .theme::after{content:""; width:28px; height:1px; background:var(--gold); opacity:.7;}
+  .cover .lead{font-size:15px; color:rgba(255,255,255,.82); margin:0 0 38px; max-width:300px;}
+  .cover .go{width:100%; max-width:320px; height:56px; border:0; border-radius:999px; background:var(--gold); color:var(--deep); font:700 17px 'Noto Sans KR',sans-serif; cursor:pointer; box-shadow:0 12px 30px rgba(0,0,0,.28);}
+  .cover .go:active{transform:scale(.98);}
+  .cover .time{font-size:12px; color:rgba(255,255,255,.6); margin:14px 0 0;}
+  @media (prefers-reduced-motion:no-preference){
+    .cover > *{animation:rise .7s ease both;}
+    .cover > :nth-child(2){animation-delay:.08s}.cover > :nth-child(3){animation-delay:.16s}.cover > :nth-child(4){animation-delay:.24s}
+    .cover > :nth-child(5){animation-delay:.32s}.cover > :nth-child(6){animation-delay:.42s}.cover > :nth-child(7){animation-delay:.5s}
+    @keyframes rise{from{opacity:0; transform:translateY(12px)} to{opacity:1; transform:none}}
+  }
+
+  /* 동의·입력 */
+  .top{background:linear-gradient(160deg,var(--sage),var(--deep)); color:#fff; text-align:center; padding:calc(22px + env(safe-area-inset-top)) 20px 46px;}
+  .top .eyebrow{font-size:11px; letter-spacing:.2em; color:var(--gold); font-weight:700;}
+  .top h2{font-size:22px; margin:6px 0 0;}
+  .wrap{max-width:460px; margin:-26px auto 0; padding:0 16px calc(40px + env(safe-area-inset-bottom));}
+  .card{background:#fff; border:1px solid var(--line); border-radius:20px; padding:24px 20px; box-shadow:0 14px 34px rgba(38,53,44,.09); margin-bottom:14px;}
+  .card h3{font-size:17px; color:var(--deep); margin:0 0 4px; display:flex; align-items:center; gap:10px;}
+  .card h3::before{content:""; width:4px; height:18px; border-radius:2px; background:var(--gold);}
+  .label{display:block; font-size:13px; font-weight:700; color:var(--muted); margin:16px 0 6px;}
+  .types{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .types input{position:absolute; opacity:0; width:1px; height:1px;}
+  .types span{display:flex; align-items:center; justify-content:center; height:52px; border:1.5px solid var(--line); border-radius:14px; font-weight:700; cursor:pointer; transition:.15s;}
+  .types input:checked + span{border-color:var(--deep); background:var(--deep); color:#fff;}
+  .types input:focus-visible + span{outline:2px solid var(--gold); outline-offset:2px;}
+  input[type=text],input[type=tel],select{width:100%; height:50px; padding:0 14px; border:1.5px solid transparent; border-radius:14px; background:#F6F3EA; color:var(--ink); font:16px 'Noto Sans KR',sans-serif;}
+  input:focus,select:focus{outline:0; border-color:var(--sage); background:#fff;}
+  .pair{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
+  .pair > div{min-width:0;}
+  .terms{margin:8px 0 0; font-size:13.5px;}
+  .terms dt{font-size:12px; font-weight:700; color:var(--sage); margin-top:14px;}
+  .terms dd{margin:2px 0 0;}
+  .notice{font-size:12px; color:var(--muted); margin:18px 0 0; padding-top:14px; border-top:1px solid var(--line);}
+  .submit{width:100%; height:54px; margin-top:16px; border:0; border-radius:999px; background:var(--deep); color:#fff; font:700 16px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .submit:disabled{opacity:.5;}
+  .done{text-align:center; padding:40px 20px 36px;}
+  .done .rings{width:104px; height:66px; margin-bottom:14px;}
+  .done h2{font-size:23px; color:var(--deep); margin:0 0 10px;}
+  .done p{font-size:14px; color:var(--muted); margin:0;}
 </style>
 </head>
 <body>
-  <div class="wrap">
-    <div class="head">
-      <div class="eyebrow">연천장로교회 청년부</div>
-      <h1>청년부 명단 입력</h1>
-      <p>함께하는 청년들을 더 잘 알고 연락하기 위한 명단입니다.</p>
-    </div>
+  <section class="cover" id="intro">
+    <svg class="rings" viewBox="0 0 132 84" fill="none" aria-hidden="true"><circle cx="48" cy="42" r="38" stroke="#FFFFFF" stroke-width="2"/><circle cx="84" cy="42" r="38" stroke="#D9B65A" stroke-width="2"/></svg>
+    <p class="eyebrow">2027 연천장로교회 청년부</p>
+    <h1>우리, 서로를<br>알아가요</h1>
+    <div class="theme">닮음에서 이음으로</div>
+    <p class="lead">더 가까이 함께하려고 청년부 명단을 새로 정리합니다. 당신의 이야기를 들려주세요.</p>
+    <button type="button" class="go" id="start">나를 소개하기</button>
+    <p class="time">1분이면 충분해요</p>
+  </section>
 
-    <div class="card intro" id="intro">
-      <h2>청년부 명단을 데이터베이스로 정리합니다</h2>
-      <p>흩어져 있는 연락처와 정보를 한곳에 모으려고 합니다.<br>본인 정보를 입력해 주세요. 1분이면 됩니다.</p>
-      <button type="button" class="submit" id="start">입력하기</button>
-    </div>
+  <header class="top" id="top" hidden>
+    <div class="eyebrow">2027 연천장로교회 청년부</div>
+    <h2>우리, 서로를 알아가요</h2>
+  </header>
 
-    <div class="card" id="consent" hidden>
-      <h2 class="consent-title">개인정보 수집·이용 동의</h2>
+  <main class="wrap" id="wrap" hidden>
+    <div class="card" id="consent">
+      <h3>개인정보 수집·이용 동의</h3>
       <dl class="terms">
         <dt>수집 항목</dt><dd>이름, 구분, 전화번호, 생일, 혈액형, MBTI, 주소, 좋아하는 성경구절·찬양·음식, 학교(학생부) 또는 직장 이름·직업(직장부)</dd>
         <dt>이용 목적</dt><dd>청년부 명단 관리와 연락</dd>
@@ -71,59 +97,71 @@
       <button type="button" class="submit" id="agree">동의하고 시작하기</button>
     </div>
 
-    <form class="card" id="form" hidden>
-      <span class="label">구분</span>
-      <div class="types">
-        <label><input type="radio" name="type" value="학생" required><span>학생부</span></label>
-        <label><input type="radio" name="type" value="직장인" required><span>직장부</span></label>
+    <form id="form" hidden>
+      <div class="card">
+        <h3>기본 정보</h3>
+        <span class="label">구분</span>
+        <div class="types">
+          <label><input type="radio" name="type" value="학생" required><span>학생부</span></label>
+          <label><input type="radio" name="type" value="직장인" required><span>직장부</span></label>
+        </div>
+
+        <label class="label" for="f-name">이름</label>
+        <input id="f-name" type="text" required maxlength="30" autocomplete="name">
+
+        <label class="label" for="f-phone">전화번호</label>
+        <input id="f-phone" type="tel" placeholder="010-0000-0000" maxlength="20" autocomplete="tel">
+
+        <label class="label" for="f-birthday">생일</label>
+        <input id="f-birthday" type="text" inputmode="numeric" placeholder="예) 20000315" maxlength="10" pattern="\d{4}-\d{2}-\d{2}" title="태어난 해 4자리부터 8자리 숫자로 입력해 주세요 (예: 20000315)">
+
+        <div data-for="학생" hidden>
+          <label class="label" for="f-school">학교</label>
+          <input id="f-school" type="text" maxlength="50">
+        </div>
+        <div data-for="직장인" hidden>
+          <label class="label" for="f-company">직장 이름</label>
+          <input id="f-company" type="text" maxlength="50">
+          <label class="label" for="f-job">직업</label>
+          <input id="f-job" type="text" maxlength="50">
+        </div>
+
+        <label class="label" for="f-address">주소</label>
+        <input id="f-address" type="text" maxlength="120" autocomplete="street-address">
       </div>
 
-      <label class="label" for="f-name">이름</label>
-      <input id="f-name" type="text" required maxlength="30" autocomplete="name">
+      <div class="card">
+        <h3>나를 소개해요</h3>
+        <div class="pair">
+          <div>
+            <label class="label" for="f-blood">혈액형</label>
+            <select id="f-blood"><option value="">선택 안 함</option><option>A형</option><option>B형</option><option>O형</option><option>AB형</option><option>모름</option></select>
+          </div>
+          <div>
+            <label class="label" for="f-mbti">MBTI</label>
+            <select id="f-mbti"><option value="">선택 안 함</option><option>ISTJ</option><option>ISFJ</option><option>INFJ</option><option>INTJ</option><option>ISTP</option><option>ISFP</option><option>INFP</option><option>INTP</option><option>ESTP</option><option>ESFP</option><option>ENFP</option><option>ENTP</option><option>ESTJ</option><option>ESFJ</option><option>ENFJ</option><option>ENTJ</option><option>모름</option></select>
+          </div>
+        </div>
 
-      <label class="label" for="f-phone">전화번호</label>
-      <input id="f-phone" type="tel" placeholder="010-0000-0000" maxlength="20" autocomplete="tel">
+        <label class="label" for="f-verse">좋아하는 성경구절</label>
+        <input id="f-verse" type="text" placeholder="예) 빌립보서 4:13" maxlength="200">
 
-      <label class="label" for="f-birthday">생일</label>
-      <input id="f-birthday" type="text" inputmode="numeric" placeholder="예) 20000315" maxlength="10" pattern="\d{4}-\d{2}-\d{2}" title="태어난 해 4자리부터 8자리 숫자로 입력해 주세요 (예: 20000315)">
+        <label class="label" for="f-praise">좋아하는 찬양</label>
+        <input id="f-praise" type="text" maxlength="100">
 
-      <label class="label" for="f-blood">혈액형</label>
-      <select id="f-blood"><option value="">선택 안 함</option><option>A형</option><option>B형</option><option>O형</option><option>AB형</option><option>모름</option></select>
+        <label class="label" for="f-food">좋아하는 음식</label>
+        <input id="f-food" type="text" maxlength="100">
 
-      <label class="label" for="f-mbti">MBTI</label>
-      <select id="f-mbti"><option value="">선택 안 함</option><option>ISTJ</option><option>ISFJ</option><option>INFJ</option><option>INTJ</option><option>ISTP</option><option>ISFP</option><option>INFP</option><option>INTP</option><option>ESTP</option><option>ESFP</option><option>ENFP</option><option>ENTP</option><option>ESTJ</option><option>ESFJ</option><option>ENFJ</option><option>ENTJ</option><option>모름</option></select>
-
-      <div data-for="학생" hidden>
-        <label class="label" for="f-school">학교</label>
-        <input id="f-school" type="text" maxlength="50">
+        <button type="submit" class="submit" id="send">보내기</button>
       </div>
-      <div data-for="직장인" hidden>
-        <label class="label" for="f-company">직장 이름</label>
-        <input id="f-company" type="text" maxlength="50">
-        <label class="label" for="f-job">직업</label>
-        <input id="f-job" type="text" maxlength="50">
-      </div>
-
-      <label class="label" for="f-address">주소</label>
-      <input id="f-address" type="text" maxlength="120" autocomplete="street-address">
-
-      <label class="label" for="f-verse">좋아하는 성경구절</label>
-      <input id="f-verse" type="text" placeholder="예) 빌립보서 4:13" maxlength="200">
-
-      <label class="label" for="f-praise">좋아하는 찬양</label>
-      <input id="f-praise" type="text" maxlength="100">
-
-      <label class="label" for="f-food">좋아하는 음식</label>
-      <input id="f-food" type="text" maxlength="100">
-
-      <button type="submit" class="submit" id="send">보내기</button>
     </form>
 
     <div class="card done" id="done" hidden>
-      <h2>잘 받았습니다 🌿</h2>
-      <p>고맙습니다. 창을 닫으셔도 됩니다.<br>고칠 내용이 있으면 담당자에게 말씀해 주세요.</p>
+      <svg class="rings" viewBox="0 0 132 84" fill="none" aria-hidden="true"><circle cx="48" cy="42" r="38" stroke="#4A6155" stroke-width="2"/><circle cx="84" cy="42" r="38" stroke="#D9B65A" stroke-width="2"/></svg>
+      <h2>반가워요!</h2>
+      <p>잘 받았습니다. 창을 닫으셔도 됩니다.<br>고칠 내용이 있으면 담당자에게 말씀해 주세요.</p>
     </div>
-  </div>
+  </main>
 
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
@@ -180,7 +218,8 @@ const FIELDS = {
 let agreedAt = "";
 $("start").addEventListener("click", ()=>{
   $("intro").hidden = true;
-  $("consent").hidden = false;
+  $("top").hidden = false;
+  $("wrap").hidden = false;
   window.scrollTo(0,0);
 });
 $("agree").addEventListener("click", ()=>{
