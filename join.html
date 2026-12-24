@@ -62,7 +62,7 @@
     <div class="card" id="consent" hidden>
       <h2 class="consent-title">개인정보 수집·이용 동의</h2>
       <dl class="terms">
-        <dt>수집 항목</dt><dd>이름, 구분, 전화번호, 생일, 혈액형, MBTI, 주소, 좋아하는 성경구절, 학교(학생부) 또는 직장 이름·직업(직장부)</dd>
+        <dt>수집 항목</dt><dd>이름, 구분, 전화번호, 생일, 혈액형, MBTI, 주소, 좋아하는 성경구절·찬양·음식, 학교(학생부) 또는 직장 이름·직업(직장부)</dd>
         <dt>이용 목적</dt><dd>청년부 명단 관리와 연락</dd>
         <dt>보유 기간</dt><dd>삭제를 요청하시거나 명단 관리가 끝날 때까지</dd>
         <dt>볼 수 있는 사람</dt><dd>교역자와 임원들이 볼 수 있습니다.<br>수집 기간에는 명단 주소를 아는 사람도 볼 수 있습니다.</dd>
@@ -109,6 +109,12 @@
 
       <label class="label" for="f-verse">좋아하는 성경구절</label>
       <input id="f-verse" type="text" placeholder="예) 빌립보서 4:13" maxlength="200">
+
+      <label class="label" for="f-praise">좋아하는 찬양</label>
+      <input id="f-praise" type="text" maxlength="100">
+
+      <label class="label" for="f-food">좋아하는 음식</label>
+      <input id="f-food" type="text" maxlength="100">
 
       <button type="submit" class="submit" id="send">보내기</button>
     </form>
@@ -167,8 +173,8 @@ autoHyphen($("f-phone"), formatPhone);
 autoHyphen($("f-birthday"), formatBirthday);
 // roster.html 의 TYPES 와 같은 항목이어야 합니다.
 const FIELDS = {
-  "학생":   ["phone","birthday","blood","mbti","school","address","verse"],
-  "직장인": ["phone","birthday","blood","mbti","company","job","address","verse"]
+  "학생":   ["phone","birthday","blood","mbti","school","address","verse","praise","food"],
+  "직장인": ["phone","birthday","blood","mbti","company","job","address","verse","praise","food"]
 };
 
 let agreedAt = "";

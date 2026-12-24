@@ -25,7 +25,7 @@
 ## 주요 파일
 - `index.html` — 자료실 허브. `RESOURCES` 배열에 추가, `date` 앞 4자리로 연도 분류
 - `roster.html` — 청년부 명단 (단일 파일). 삭제 핀은 중고등부 명단과 동일
-- `join.html` — 카톡으로 보내는 본인 정보 입력 전용 페이지 (쓰기만 함). 화면 순서는 안내 → 개인정보 동의 → 입력 → 완료, 동의 일시는 `agreedAt`. 혈액형(`blood`)·MBTI(`mbti`)·성경구절(`verse`) 포함. 항목은 `roster.html`의 `TYPES`와 맞출 것
+- `join.html` — 카톡으로 보내는 본인 정보 입력 전용 페이지 (쓰기만 함). 화면 순서는 안내 → 개인정보 동의 → 입력 → 완료, 동의 일시는 `agreedAt`. 혈액형(`blood`)·MBTI(`mbti`)·성경구절(`verse`)·찬양(`praise`)·음식(`food`) 포함. 항목은 `roster.html`의 `TYPES`와 맞출 것
 - `2026-summer-retreat-survey.html`, `2026-homecoming-survey.html` — 설문 + `#admin` 결과 화면
 - `*-plan*.pdf` + `pdf-viewer.html` — 계획서
 
