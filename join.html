@@ -28,7 +28,11 @@
   .types span{display:flex; align-items:center; justify-content:center; height:48px; border:2px solid var(--line); border-radius:12px; font-weight:700; cursor:pointer;}
   .types input:checked + span{border-color:var(--sage); background:#F1F5F1; color:var(--sage-dark);}
   .types input:focus-visible + span{outline:2px solid var(--sage-dark); outline-offset:2px;}
-  input[type=text],input[type=tel]{width:100%; height:46px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:16px 'Noto Sans KR',sans-serif;}
+  input[type=text],input[type=tel],select{width:100%; height:46px; padding:0 12px; border:1px solid var(--line); border-radius:10px; background:#fff; color:var(--ink); font:16px 'Noto Sans KR',sans-serif;}
+  .consent-title{font-family:'Noto Serif KR',serif; font-size:18px; color:var(--sage-dark); margin:0 0 12px;}
+  .terms{margin:0; font-size:13.5px;}
+  .terms dt{font-size:12px; font-weight:700; color:var(--muted); margin-top:10px;}
+  .terms dd{margin:2px 0 0;}
   .notice{font-size:12px; color:var(--muted); margin:16px 0 0;}
   .submit{width:100%; height:50px; margin-top:14px; border:0; border-radius:12px; background:var(--sage-dark); color:#fff; font:700 16px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .submit:disabled{opacity:.5;}
@@ -43,10 +47,22 @@
     <div class="head">
       <div class="eyebrow">연천장로교회 청년부</div>
       <h1>청년부 명단 입력</h1>
-      <p>본인 정보를 입력하고 아래 [보내기]를 눌러 주세요.</p>
+      <p>동의 후 본인 정보를 입력하고 [보내기]를 눌러 주세요.</p>
     </div>
 
-    <form class="card" id="form">
+    <div class="card" id="consent">
+      <h2 class="consent-title">개인정보 수집·이용 동의</h2>
+      <dl class="terms">
+        <dt>수집 항목</dt><dd>이름, 구분, 전화번호, 생일, 혈액형, MBTI, 주소, 학교(학생부) 또는 직장 이름·직업(직장부)</dd>
+        <dt>이용 목적</dt><dd>청년부 명단 관리와 연락</dd>
+        <dt>보유 기간</dt><dd>삭제를 요청하시거나 명단 관리가 끝날 때까지</dd>
+        <dt>볼 수 있는 사람</dt><dd>지금은 명단 링크를 아는 사람이 볼 수 있습니다.</dd>
+      </dl>
+      <p class="notice">동의하지 않으셔도 됩니다. 동의하지 않으면 명단에 등록되지 않습니다. 이름 외의 항목은 비워 두셔도 됩니다.</p>
+      <button type="button" class="submit" id="agree">동의하고 시작하기</button>
+    </div>
+
+    <form class="card" id="form" hidden>
       <span class="label">구분</span>
       <div class="types">
         <label><input type="radio" name="type" value="학생" required><span>학생부</span></label>
@@ -62,6 +78,12 @@
       <label class="label" for="f-birthday">생일</label>
       <input id="f-birthday" type="text" placeholder="예) 2000-03-15" maxlength="10">
 
+      <label class="label" for="f-blood">혈액형</label>
+      <select id="f-blood"><option value="">선택 안 함</option><option>A형</option><option>B형</option><option>O형</option><option>AB형</option><option>모름</option></select>
+
+      <label class="label" for="f-mbti">MBTI</label>
+      <select id="f-mbti"><option value="">선택 안 함</option><option>ISTJ</option><option>ISFJ</option><option>INFJ</option><option>INTJ</option><option>ISTP</option><option>ISFP</option><option>INFP</option><option>INTP</option><option>ESTP</option><option>ESFP</option><option>ENFP</option><option>ENTP</option><option>ESTJ</option><option>ESFJ</option><option>ENFJ</option><option>ENTJ</option><option>모름</option></select>
+
       <div data-for="학생" hidden>
         <label class="label" for="f-school">학교</label>
         <input id="f-school" type="text" maxlength="50">
@@ -76,7 +98,6 @@
       <label class="label" for="f-address">주소</label>
       <input id="f-address" type="text" maxlength="120" autocomplete="street-address">
 
-      <p class="notice">입력하신 정보는 청년부 명단 관리에만 사용합니다. 지금은 명단 링크를 아는 사람이 볼 수 있습니다.</p>
       <button type="submit" class="submit" id="send">보내기</button>
     </form>
 
@@ -98,9 +119,17 @@ const db = firebase.database();
 const $ = id => document.getElementById(id);
 // roster.html 의 TYPES 와 같은 항목이어야 합니다.
 const FIELDS = {
-  "학생":   ["phone","birthday","school","address"],
-  "직장인": ["phone","birthday","company","job","address"]
+  "학생":   ["phone","birthday","blood","mbti","school","address"],
+  "직장인": ["phone","birthday","blood","mbti","company","job","address"]
 };
+
+let agreedAt = "";
+$("agree").addEventListener("click", ()=>{
+  agreedAt = new Date().toISOString();
+  $("consent").hidden = true;
+  $("form").hidden = false;
+  window.scrollTo(0,0);
+});
 
 $("form").addEventListener("change", e=>{
   if(e.target.name !== "type") return;
@@ -114,6 +143,8 @@ $("form").addEventListener("submit", e=>{
   if(!type){ alert("학생부 / 직장부를 골라 주세요."); return; }
   if(!record.name){ alert("이름을 입력해 주세요."); return; }
   FIELDS[type].forEach(f => record[f] = $("f-" + f).value.trim());
+
+  record.agreedAt = agreedAt;
 
   $("send").disabled = true;
   $("send").textContent = "보내는 중…";

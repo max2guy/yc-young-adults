@@ -59,8 +59,7 @@
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <!-- 돌아가기 버튼은 우선 숨김. 다시 보이려면 hidden 제거 -->
-      <a class="back" href="index.html" hidden>← 돌아가기</a>
+      <a class="back" href="index.html">← 돌아가기</a>
       <span class="topbar-title">청년부 명단</span>
     </div>
   </header>
@@ -112,6 +111,12 @@
         <label for="f-birthday">생일</label>
         <input id="f-birthday" type="text" placeholder="YYYY-MM-DD" maxlength="10">
 
+        <label for="f-blood">혈액형</label>
+        <select id="f-blood"><option value="">선택 안 함</option><option>A형</option><option>B형</option><option>O형</option><option>AB형</option><option>모름</option></select>
+
+        <label for="f-mbti">MBTI</label>
+        <select id="f-mbti"><option value="">선택 안 함</option><option>ISTJ</option><option>ISFJ</option><option>INFJ</option><option>INTJ</option><option>ISTP</option><option>ISFP</option><option>INFP</option><option>INTP</option><option>ESTP</option><option>ESFP</option><option>ENFP</option><option>ENTP</option><option>ESTJ</option><option>ESFJ</option><option>ENFJ</option><option>ENTJ</option><option>모름</option></select>
+
         <div data-for="학생">
           <label for="f-school">학교</label>
           <input id="f-school" type="text" maxlength="50">
@@ -147,8 +152,8 @@ const PIN_HASH = "b6c7470ca0e1b2126ca179990624575fd44cc6506bfc544022970fe83b74eb
 
 // 구분별 상세 항목. 여기에 없는 항목은 저장하지 않습니다.
 const TYPES = {
-  "학생":   [["phone","전화번호"],["birthday","생일"],["school","학교"],["address","주소"]],
-  "직장인": [["phone","전화번호"],["birthday","생일"],["company","직장 이름"],["job","직업"],["address","주소"]]
+  "학생":   [["phone","전화번호"],["birthday","생일"],["blood","혈액형"],["mbti","MBTI"],["school","학교"],["address","주소"]],
+  "직장인": [["phone","전화번호"],["birthday","생일"],["blood","혈액형"],["mbti","MBTI"],["company","직장 이름"],["job","직업"],["address","주소"]]
 };
 
 firebase.initializeApp(firebaseConfig);
@@ -231,7 +236,7 @@ function showFields(type){
 }
 
 function openModal(type, key, data){
-  editing = key ? {type, key} : null;
+  editing = key ? {type, key, agreedAt: data.agreedAt} : null;
   $("form").reset();
   $("modal-title").textContent = editing ? "정보 수정" : "청년 추가";
   $("f-type").value = type;
@@ -260,6 +265,8 @@ $("form").onsubmit = e=>{
   const record = { name: $("f-name").value.trim() };
   if(!record.name){ alert("이름을 입력하세요."); return; }
   TYPES[type].forEach(([field])=> record[field] = $("f-" + field).value.trim());
+
+  if(editing && editing.agreedAt) record.agreedAt = editing.agreedAt; // 동의 일시 보존
 
   // 구분을 바꾸면 새 위치 저장과 이전 위치 삭제를 한 번에 처리합니다.
   const updates = {};
