@@ -280,6 +280,18 @@ function birthText(v){
 }
 
 const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+const isAndroid = /Android/i.test(navigator.userAgent);
+// 갤럭시 카카오톡 안에서는 연락처 입력 화면을 바로 열 수 있습니다. (삼성 인터넷에서는 안 됨, 2026-12 실기기 확인)
+const kakaoAndroid = inKakao && isAndroid;
+function contactIntent(data){
+  const extra = (key, v) => "S." + key + "=" + encodeURIComponent(v) + ";";
+  return "intent:#Intent;action=android.intent.action.INSERT;type=vnd.android.cursor.dir/contact;"
+    + extra("name", String(data.name || "").trim())
+    + extra("phone", String(data.phone || "").replace(/[^0-9+\-]/g, ""))
+    + extra("company", "연천장로교회 청년부")
+    + "end";
+}
+function openContacts(url){ location.href = url; }
 function outsideUrl(hash){
   return "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href.split("#")[0] + (hash || ""));
 }
@@ -303,6 +315,7 @@ function makeVcard(data){
 
 function saveContact(data){
   const ua = navigator.userAgent;
+  if(kakaoAndroid){ openContacts(contactIntent(data)); return; }
   // 카카오톡 안에서는 연락처 파일이 열리지 않아, 바깥 브라우저에서 이 프로필을 다시 엽니다.
   if(inKakao){
     openOutside(shown ? "#p=" + encodeURIComponent(shown.type + "/" + shown.key) : "");
@@ -357,7 +370,7 @@ function showProfile(data){
     save.onclick = ()=> saveContact(data);
     quick.appendChild(save);
     head.appendChild(quick);
-    if(inKakao) head.appendChild(el("p", "p-hint", '저장 버튼을 눌러도 안 열리면 ⋯ 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.'));
+    if(inKakao && !isAndroid) head.appendChild(el("p", "p-hint", '저장 버튼을 눌러도 안 열리면 ⋯ 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.'));
   }
 
   const body = el("div", "p-body");
@@ -501,8 +514,8 @@ async function removeMember(type, key, name){
     .catch(err => alert("삭제 실패: " + err.message));
 }
 
-// 카카오톡에서 열면 바로 바깥 브라우저로 보냅니다. 안 넘어가면 위 안내가 남습니다.
-if(inKakao){
+// 아이폰 카카오톡에서 열면 바로 바깥 브라우저로 보냅니다. 안 넘어가면 위 안내가 남습니다.
+if(inKakao && !kakaoAndroid){
   $("kakao").hidden = false;
   $("kakao-open").href = outsideUrl(location.hash);
   openOutside(location.hash);
