@@ -131,6 +131,9 @@
         <label for="f-address">주소</label>
         <input id="f-address" type="text" maxlength="120">
 
+        <label for="f-verse">좋아하는 성경구절</label>
+        <input id="f-verse" type="text" placeholder="예) 빌립보서 4:13" maxlength="200">
+
         <div class="box-actions">
           <button type="button" id="cancel">취소</button>
           <button type="submit" id="save">저장</button>
@@ -152,8 +155,8 @@ const PIN_HASH = "b6c7470ca0e1b2126ca179990624575fd44cc6506bfc544022970fe83b74eb
 
 // 구분별 상세 항목. 여기에 없는 항목은 저장하지 않습니다.
 const TYPES = {
-  "학생":   [["phone","전화번호"],["birthday","생일"],["blood","혈액형"],["mbti","MBTI"],["school","학교"],["address","주소"]],
-  "직장인": [["phone","전화번호"],["birthday","생일"],["blood","혈액형"],["mbti","MBTI"],["company","직장 이름"],["job","직업"],["address","주소"]]
+  "학생":   [["phone","전화번호"],["birthday","생일"],["blood","혈액형"],["mbti","MBTI"],["school","학교"],["address","주소"],["verse","좋아하는 성경구절"]],
+  "직장인": [["phone","전화번호"],["birthday","생일"],["blood","혈액형"],["mbti","MBTI"],["company","직장 이름"],["job","직업"],["address","주소"],["verse","좋아하는 성경구절"]]
 };
 
 firebase.initializeApp(firebaseConfig);
