@@ -68,6 +68,10 @@
   .p-quick{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px;}
   .p-quick a{display:flex; align-items:center; justify-content:center; height:44px; border-radius:999px; background:#fff; color:#26352C; font-weight:700; font-size:14px; text-decoration:none;}
   .p-quick button{grid-column:1 / -1; height:46px; border:0; border-radius:999px; background:#D9B65A; color:#26352C; font:700 15px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .kakao{background:#FFF6DE; border:1px solid #F0DFAE; border-radius:14px; padding:14px; margin:16px 0 0; font-size:13px; text-align:center; word-break:keep-all;}
+  .kakao a{display:flex; align-items:center; justify-content:center; height:46px; margin:10px 0 6px; border-radius:999px; background:#26352C; color:#fff; font-weight:700; font-size:15px; text-decoration:none;}
+  .kakao small{color:var(--muted);}
+  .p-hint{margin:8px 0 0; font-size:11.5px; opacity:.8;}
   .p-body{padding:4px 20px 20px;}
   .p-sec{display:flex; align-items:center; gap:8px; margin:20px 0 4px; font:700 14px 'Noto Serif KR',serif; color:var(--sage-dark);}
   .p-sec::before{content:""; width:4px; height:14px; border-radius:2px; background:#D9B65A;}
@@ -93,6 +97,11 @@
   </header>
 
   <div class="wrap">
+    <div class="kakao" id="kakao" hidden>
+      카카오톡 안에서는 번호 저장이 안 됩니다.
+      <a id="kakao-open" href="#">Safari·Chrome으로 열기</a>
+      <small>안 열리면 화면의 ⋯ 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.</small>
+    </div>
     <div class="head">
       <div class="eyebrow">연천장로교회 청년부</div>
       <h1>청년부 명단</h1>
@@ -268,6 +277,16 @@ function birthText(v){
   return {main: `${+m[2]}월 ${+m[3]}일`, sub: `${m[1]}년생 · 만 ${age}세`};
 }
 
+const inKakao = /KAKAOTALK/i.test(navigator.userAgent);
+function outsideUrl(hash){
+  return "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href.split("#")[0] + (hash || ""));
+}
+function openOutside(hash){ location.href = outsideUrl(hash); }
+
+// 바깥 브라우저로 넘어올 때 보던 사람을 주소(#p=구분/키)로 전달받습니다.
+let wanted = "";
+try{ wanted = decodeURIComponent((/^#p=(.+)$/.exec(location.hash) || [])[1] || ""); }catch(e){}
+
 // 연락처 파일(vCard). 아이폰과 갤럭시가 여는 방식이 달라 나눠 처리합니다.
 function makeVcard(data){
   const get = f => String(data[f] || "").trim();
@@ -282,10 +301,9 @@ function makeVcard(data){
 
 function saveContact(data){
   const ua = navigator.userAgent;
-  // 카카오톡 안의 브라우저에서는 연락처 파일이 열리지 않아 바깥 브라우저로 보냅니다.
-  if(/KAKAOTALK/i.test(ua)){
-    if(confirm("카카오톡 안에서는 번호 저장이 안 됩니다.\n기본 브라우저(Safari·Chrome·삼성 인터넷)로 열까요?"))
-      location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
+  // 카카오톡 안에서는 연락처 파일이 열리지 않아, 바깥 브라우저에서 이 프로필을 다시 엽니다.
+  if(inKakao){
+    openOutside(shown ? "#p=" + encodeURIComponent(shown.type + "/" + shown.key) : "");
     return;
   }
   const ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
@@ -335,6 +353,7 @@ function showProfile(data){
     save.onclick = ()=> saveContact(data);
     quick.appendChild(save);
     head.appendChild(quick);
+    if(inKakao) head.appendChild(el("p", "p-hint", '저장 버튼을 눌러도 안 열리면 ⋯ 메뉴에서 "다른 브라우저로 열기"를 눌러 주세요.'));
   }
 
   const body = el("div", "p-body");
@@ -406,6 +425,12 @@ Object.keys(TYPES).forEach(type=>{
     $("count-" + type).textContent = keys.length + "명";
     updateTotal();
     if(shown && shown.type === type) val[shown.key] ? showProfile(val[shown.key]) : closeProfile();
+    if(wanted.startsWith(type + "/")){
+      const key = wanted.slice(type.length + 1);
+      wanted = "";
+      history.replaceState(null, "", location.pathname + location.search);
+      if(keys.includes(key)){ shown = {type, key}; showProfile(val[key]); }
+    }
   }, ()=>{
     $("total").textContent = "명단을 불러오지 못했습니다.";
   });
@@ -470,6 +495,13 @@ async function removeMember(type, key, name){
   if(hash !== PIN_HASH){ alert("핀코드가 틀렸습니다."); return; }
   db.ref(DB_PATH + "/" + type + "/" + key).remove()
     .catch(err => alert("삭제 실패: " + err.message));
+}
+
+// 카카오톡에서 열면 바로 바깥 브라우저로 보냅니다. 안 넘어가면 위 안내가 남습니다.
+if(inKakao){
+  $("kakao").hidden = false;
+  $("kakao-open").href = outsideUrl(location.hash);
+  openOutside(location.hash);
 }
 </script>
 </body>
