@@ -6,7 +6,7 @@
 - 배포: https://max2guy.github.io/yc-young-adults/
 
 ## 방금 수정한 내용
-- `roster.html` 신규: 청년부 명단(학생/직장인 2단). 학생은 학교, 직장인은 직장 이름·직업. 공통은 이름·전화번호·생일·주소
+- `roster.html` 신규: 청년부 명단(화면 표시는 학생부/직장부 2단, DB 키는 `학생`/`직장인` 그대로, 이름 가나다순). 학생은 학교, 직장인은 직장 이름·직업. 공통은 이름·전화번호·생일·주소
 - `index.html`: "명단" 카드 추가, 목록은 연도별 → 분류별로 표시
 - `database.rules.json`, `firebase.json` 신규: DB 규칙을 저장소에서 관리
 - DB 경로 `members/학생`, `members/직장인`
