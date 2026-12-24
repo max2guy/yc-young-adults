@@ -53,6 +53,33 @@
   .box-actions button{height:40px; padding:0 18px; border-radius:10px; border:1px solid var(--line); background:#fff; font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .box-actions button[type="submit"]{background:var(--sage-dark); border-color:var(--sage-dark); color:#fff;}
   .box-actions button:disabled{opacity:.5;}
+  #profile{align-items:flex-end; padding:0;}
+  @media (min-width:600px){ #profile{align-items:center; padding:16px;} }
+  .sheet{position:relative; width:100%; max-width:460px; max-height:92vh; max-height:92dvh; overflow-y:auto; overscroll-behavior:contain; background:#fff; border-radius:24px 24px 0 0; padding-bottom:env(safe-area-inset-bottom); word-break:keep-all;}
+  @media (min-width:600px){ .sheet{border-radius:24px;} }
+  .p-head{position:relative; text-align:center; color:#fff; padding:24px 20px 20px; background:linear-gradient(160deg,var(--sage),#26352C);}
+  .p-close{position:absolute; top:10px; right:10px; width:38px; height:38px; border:0; border-radius:50%; background:rgba(255,255,255,.14); color:#fff; font-size:22px; line-height:1; cursor:pointer;}
+  .p-avatar{width:72px; height:72px; margin:0 auto 10px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#fff; color:var(--sage-dark); font:700 20px 'Noto Serif KR',serif; box-shadow:0 0 0 3px #D9B65A;}
+  .p-name{font:700 23px 'Noto Serif KR',serif; margin:0; overflow-wrap:anywhere;}
+  .p-sub{font-size:13px; opacity:.85; margin:4px 0 0; overflow-wrap:anywhere;}
+  .p-badges{display:flex; justify-content:center; flex-wrap:wrap; gap:6px; margin-top:10px;}
+  .p-badges span{font-size:12px; font-weight:700; padding:2px 11px; border-radius:999px; background:rgba(255,255,255,.16);}
+  .p-badges span.dept{background:#D9B65A; color:#26352C;}
+  .p-quick{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px;}
+  .p-quick a{display:flex; align-items:center; justify-content:center; height:44px; border-radius:999px; background:#fff; color:#26352C; font-weight:700; font-size:14px; text-decoration:none;}
+  .p-body{padding:4px 20px 20px;}
+  .p-sec{display:flex; align-items:center; gap:8px; margin:20px 0 4px; font:700 14px 'Noto Serif KR',serif; color:var(--sage-dark);}
+  .p-sec::before{content:""; width:4px; height:14px; border-radius:2px; background:#D9B65A;}
+  .p-row{display:flex; gap:12px; padding:10px 0; border-bottom:1px solid #F0EBDD; font-size:15px;}
+  .p-row .k{flex:none; width:62px; font-size:12.5px; color:var(--muted); padding-top:2px;}
+  .p-row .v{min-width:0; flex:1; overflow-wrap:anywhere;}
+  .p-row .v small{display:block; font-size:12px; color:var(--muted);}
+  .p-verse{margin:12px 0 0; padding:16px 18px; border-radius:14px; background:#F6F3EA; font:500 15px/1.8 'Noto Serif KR',serif; text-align:center; overflow-wrap:anywhere;}
+  .p-verse small{display:block; margin-bottom:6px; font:700 11px 'Noto Sans KR',sans-serif; color:var(--sage);}
+  .p-missing{margin:18px 0 0; padding:10px 14px; border-radius:12px; border:1px dashed var(--line); font-size:12px; color:var(--muted);}
+  .p-foot{display:flex; align-items:center; gap:8px; margin-top:18px;}
+  .p-foot span{margin-right:auto; font-size:12px; color:var(--muted);}
+  .p-foot button{height:40px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer;}
   [hidden]{display:none !important;}
 </style>
 </head>
@@ -89,6 +116,11 @@
         <div class="list" id="list-직장인"></div>
       </section>
     </div>
+  </div>
+
+  <div class="modal" id="profile">
+    <div class="backdrop" id="profile-backdrop"></div>
+    <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="p-name"></div>
   </div>
 
   <div class="modal" id="modal">
@@ -218,43 +250,105 @@ function el(tag, className, text){
 }
 
 function buildItem(type, key, data){
-  const item = el("div");
   const chip = el("button", "chip", String(data.name || "(이름 없음)"));
   chip.type = "button";
-  chip.setAttribute("aria-expanded", "false");
-
-  const detail = el("div", "detail");
-  detail.hidden = true;
-  TYPES[type].forEach(([field, label])=>{
-    const row = el("div", "row");
-    row.appendChild(el("span", "label", label));
-    const value = String(data[field] || "-");
-    if(field === "phone" && /^[0-9+\- ]{7,}$/.test(value)){
-      const link = el("a", "value", value);
-      link.href = "tel:" + value.replace(/[^0-9+]/g, "");
-      row.appendChild(link);
-    } else {
-      row.appendChild(el("span", "value", value));
-    }
-    detail.appendChild(row);
-  });
-
-  const actions = el("div", "actions");
-  const editBtn = el("button", "", "수정");
-  const delBtn = el("button", "", "삭제");
-  editBtn.type = delBtn.type = "button";
-  editBtn.onclick = ()=> openModal(type, key, data);
-  delBtn.onclick = ()=> removeMember(type, key, data.name);
-  actions.append(editBtn, delBtn);
-  detail.appendChild(actions);
-
-  chip.onclick = ()=>{
-    detail.hidden = !detail.hidden;
-    chip.setAttribute("aria-expanded", String(!detail.hidden));
-  };
-  item.append(chip, detail);
-  return item;
+  chip.onclick = ()=>{ shown = {type, key}; showProfile(data); };
+  return chip;
 }
+
+let shown = null; // 상세 화면에 열어 둔 사람 {type, key}
+
+function birthText(v){
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v);
+  if(!m || +m[2] < 1 || +m[2] > 12 || +m[3] < 1 || +m[3] > 31) return null;
+  const now = new Date();
+  let age = now.getFullYear() - m[1];
+  if(now.getMonth()+1 < +m[2] || (now.getMonth()+1 === +m[2] && now.getDate() < +m[3])) age--;
+  return {main: `${+m[2]}월 ${+m[3]}일`, sub: `${m[1]}년생 · 만 ${age}세`};
+}
+
+function showProfile(data){
+  const {type, key} = shown;
+  const get = f => String(data[f] || "").trim();
+  const name = get("name") || "(이름 없음)";
+  const sheet = $("sheet");
+
+  const head = el("div", "p-head");
+  const close = el("button", "p-close", "×");
+  close.type = "button";
+  close.setAttribute("aria-label", "닫기");
+  close.onclick = closeProfile;
+  const title = el("h2", "p-name", name);
+  title.id = "p-name";
+  head.append(close, el("div", "p-avatar", [...name].slice(-2).join("")), title);
+  const belong = (type === "학생" ? [get("school"), get("grade")] : [get("company"), get("job")]).filter(Boolean).join(" · ");
+  if(belong) head.appendChild(el("p", "p-sub", belong));
+  const badges = el("div", "p-badges");
+  badges.appendChild(el("span", "dept", type === "학생" ? "학생부" : "직장부"));
+  [get("mbti"), get("blood")].filter(t => t && t !== "모름").forEach(t => badges.appendChild(el("span", "", t)));
+  head.appendChild(badges);
+
+  const phone = get("phone");
+  if(/^[0-9+\- ]{7,}$/.test(phone)){
+    const quick = el("div", "p-quick");
+    [["tel","📞 전화하기"],["sms","💬 문자하기"]].forEach(([scheme, text])=>{
+      const a = el("a", "", text);
+      a.href = scheme + ":" + phone.replace(/[^0-9+]/g, "");
+      quick.appendChild(a);
+    });
+    head.appendChild(quick);
+  }
+
+  const body = el("div", "p-body");
+  const section = (label, rows) => {
+    rows = rows.filter(r => r[1]);
+    if(!rows.length) return;
+    body.appendChild(el("div", "p-sec", label));
+    rows.forEach(([k, v, small])=>{
+      const row = el("div", "p-row");
+      const value = el("span", "v", v);
+      if(small) value.appendChild(el("small", "", small));
+      row.append(el("span", "k", k), value);
+      body.appendChild(row);
+    });
+  };
+  const b = birthText(get("birthday"));
+  section("연락처", [["전화", phone], ["생일", b ? b.main : get("birthday"), b && b.sub], ["주소", get("address")]]);
+  section(type === "학생" ? "학교" : "직장",
+    type === "학생" ? [["학교", get("school")], ["학년", get("grade")]] : [["직장", get("company")], ["직업", get("job")]]);
+  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti")], ["찬양", get("praise")], ["음식", get("food")]]);
+  if(get("verse")){
+    const verse = el("div", "p-verse");
+    verse.append(el("small", "", "좋아하는 성경구절"), get("verse"));
+    body.appendChild(verse);
+  }
+  const missing = TYPES[type].filter(([f]) => !get(f)).map(([, label]) => label);
+  if(missing.length) body.appendChild(el("p", "p-missing", "아직 안 적은 항목: " + missing.join(", ")));
+
+  const foot = el("div", "p-foot");
+  const when = new Date(data.agreedAt || "");
+  foot.appendChild(el("span", "", isNaN(when) ? "" : `${when.getMonth()+1}월 ${when.getDate()}일 본인 입력`));
+  const editBtn = el("button", "", "수정"), delBtn = el("button", "", "삭제");
+  editBtn.type = delBtn.type = "button";
+  editBtn.onclick = ()=>{ closeProfile(); shown = null; openModal(type, key, data); };
+  delBtn.onclick = ()=> removeMember(type, key, data.name);
+  foot.append(editBtn, delBtn);
+  body.appendChild(foot);
+
+  const scroll = $("profile").classList.contains("open") ? sheet.scrollTop : 0;
+  sheet.replaceChildren(head, body);
+  $("profile").classList.add("open");
+  document.body.style.overflow = "hidden";
+  sheet.scrollTop = scroll;
+}
+
+function closeProfile(){
+  $("profile").classList.remove("open");
+  document.body.style.overflow = "";
+  shown = null;
+}
+$("profile-backdrop").onclick = closeProfile;
+document.addEventListener("keydown", e=>{ if(e.key === "Escape" && shown) closeProfile(); });
 
 function updateTotal(){
   const types = Object.keys(TYPES);
@@ -273,6 +367,7 @@ Object.keys(TYPES).forEach(type=>{
     counts[type] = keys.length;
     $("count-" + type).textContent = keys.length + "명";
     updateTotal();
+    if(shown && shown.type === type) val[shown.key] ? showProfile(val[shown.key]) : closeProfile();
   }, ()=>{
     $("total").textContent = "명단을 불러오지 못했습니다.";
   });
