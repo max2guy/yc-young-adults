@@ -22,7 +22,7 @@
   .cover{min-height:100vh; min-height:100svh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; color:#fff;
     padding:calc(32px + env(safe-area-inset-top)) 28px calc(32px + env(safe-area-inset-bottom));
     background:radial-gradient(120% 80% at 50% 0%, #557062 0%, var(--sage) 35%, var(--deep) 100%);}
-  .rings{width:132px; height:84px; margin-bottom:28px;}
+  .logo{width:92px; height:92px; margin-bottom:26px;}
   .cover .eyebrow{font-size:12px; letter-spacing:.22em; color:var(--gold); font-weight:700; margin:0 0 14px;}
   .cover h1{font-size:36px; line-height:1.35; letter-spacing:-.01em; margin:0;}
   .cover .theme{display:flex; align-items:center; gap:12px; margin:22px 0; font:500 14px 'Noto Serif KR',serif; color:rgba(255,255,255,.85);}
@@ -63,14 +63,14 @@
   .submit{width:100%; height:54px; margin-top:16px; border:0; border-radius:999px; background:var(--deep); color:#fff; font:700 16px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .submit:disabled{opacity:.5;}
   .done{text-align:center; padding:40px 20px 36px;}
-  .done .rings{width:104px; height:66px; margin-bottom:14px;}
+  .done .logo{width:72px; height:72px; margin-bottom:12px;}
   .done h2{font-size:23px; color:var(--deep); margin:0 0 10px;}
   .done p{font-size:14px; color:var(--muted); margin:0;}
 </style>
 </head>
 <body>
   <section class="cover" id="intro">
-    <svg class="rings" viewBox="0 0 132 84" fill="none" aria-hidden="true"><circle cx="48" cy="42" r="38" stroke="#FFFFFF" stroke-width="2"/><circle cx="84" cy="42" r="38" stroke="#D9B65A" stroke-width="2"/></svg>
+    <svg class="logo" viewBox="0 0 66 66" aria-hidden="true"><path d="M33 62V30" stroke="#FFFFFF" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M33 34C33 18 20 10 5 12C5 28 17 36 33 34Z" fill="#A9C3A0"/><path d="M33 30C33 14 46 4 61 6C61 22 49 32 33 30Z" fill="#D9B65A"/></svg>
     <p class="eyebrow">2027 연천장로교회 청년부</p>
     <h1>우리, 서로를<br>알아가요</h1>
     <div class="theme">닮음에서 이음으로</div>
@@ -157,7 +157,7 @@
     </form>
 
     <div class="card done" id="done" hidden>
-      <svg class="rings" viewBox="0 0 132 84" fill="none" aria-hidden="true"><circle cx="48" cy="42" r="38" stroke="#4A6155" stroke-width="2"/><circle cx="84" cy="42" r="38" stroke="#D9B65A" stroke-width="2"/></svg>
+      <svg class="logo" viewBox="0 0 66 66" aria-hidden="true"><path d="M33 62V30" stroke="#4A6155" stroke-width="3.5" stroke-linecap="round" fill="none"/><path d="M33 34C33 18 20 10 5 12C5 28 17 36 33 34Z" fill="#8FB083"/><path d="M33 30C33 14 46 4 61 6C61 22 49 32 33 30Z" fill="#D9B65A"/></svg>
       <h2>반가워요!</h2>
       <p>잘 받았습니다. 창을 닫으셔도 됩니다.<br>고칠 내용이 있으면 담당자에게 말씀해 주세요.</p>
     </div>
