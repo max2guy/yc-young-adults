@@ -67,6 +67,7 @@
   .p-badges span.dept{background:#D9B65A; color:#26352C;}
   .p-quick{display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:16px;}
   .p-quick a{display:flex; align-items:center; justify-content:center; height:44px; border-radius:999px; background:#fff; color:#26352C; font-weight:700; font-size:14px; text-decoration:none;}
+  .p-quick button{grid-column:1 / -1; height:46px; border:0; border-radius:999px; background:#D9B65A; color:#26352C; font:700 15px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .p-body{padding:4px 20px 20px;}
   .p-sec{display:flex; align-items:center; gap:8px; margin:20px 0 4px; font:700 14px 'Noto Serif KR',serif; color:var(--sage-dark);}
   .p-sec::before{content:""; width:4px; height:14px; border-radius:2px; background:#D9B65A;}
@@ -267,6 +268,39 @@ function birthText(v){
   return {main: `${+m[2]}월 ${+m[3]}일`, sub: `${m[1]}년생 · 만 ${age}세`};
 }
 
+// 연락처 파일(vCard). 아이폰과 갤럭시가 여는 방식이 달라 나눠 처리합니다.
+function makeVcard(data){
+  const get = f => String(data[f] || "").trim();
+  const esc = v => v.replace(/\\/g, "\\\\").replace(/[;,]/g, "\\$&").replace(/\r?\n/g, " ");
+  const name = esc(get("name") || "이름 없음");
+  const lines = ["BEGIN:VCARD", "VERSION:3.0", "N:" + name + ";;;;", "FN:" + name,
+    "TEL;TYPE=CELL:" + get("phone").replace(/[^0-9+\-]/g, ""), "ORG:연천장로교회 청년부"];
+  if(birthText(get("birthday"))) lines.push("BDAY:" + get("birthday"));
+  lines.push("END:VCARD");
+  return lines.join("\r\n") + "\r\n";
+}
+
+function saveContact(data){
+  const ua = navigator.userAgent;
+  // 카카오톡 안의 브라우저에서는 연락처 파일이 열리지 않아 바깥 브라우저로 보냅니다.
+  if(/KAKAOTALK/i.test(ua)){
+    if(confirm("카카오톡 안에서는 번호 저장이 안 됩니다.\n기본 브라우저(Safari·Chrome·삼성 인터넷)로 열까요?"))
+      location.href = "kakaotalk://web/openExternal?url=" + encodeURIComponent(location.href);
+    return;
+  }
+  const ios = /iP(hone|ad|od)/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const url = URL.createObjectURL(new Blob([makeVcard(data)], {type:"text/vcard;charset=utf-8"}));
+  const a = document.createElement("a");
+  a.href = url;
+  // 아이폰: 파일로 내려받지 않고 열면 연락처 화면이 바로 뜹니다. 갤럭시: 내려받은 파일을 눌러 저장합니다.
+  if(!ios) a.download = (String(data.name || "").replace(/[\\/:*?"<>|]/g, "").trim() || "연락처") + ".vcf";
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(()=> URL.revokeObjectURL(url), 60000);
+  if(/Android/i.test(ua)) alert("연락처 파일을 내려받았습니다.\n화면 아래(또는 알림창)의 파일을 눌러 [연락처]로 저장해 주세요.");
+}
+
 function showProfile(data){
   const {type, key} = shown;
   const get = f => String(data[f] || "").trim();
@@ -296,6 +330,10 @@ function showProfile(data){
       a.href = scheme + ":" + phone.replace(/[^0-9+]/g, "");
       quick.appendChild(a);
     });
+    const save = el("button", "", "📇 번호 저장하기");
+    save.type = "button";
+    save.onclick = ()=> saveContact(data);
+    quick.appendChild(save);
     head.appendChild(quick);
   }
 
