@@ -88,7 +88,12 @@
   .p-foot span{margin-right:auto; font-size:12px; color:var(--muted);}
   .p-foot button{height:40px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer;}
   [hidden]{display:none !important;}
+  .solo .back{display:none;}
 </style>
+<script>
+  // roster.html?solo : 돌아가기 버튼 없는 단독 주소
+  if(new URLSearchParams(location.search).has("solo")) document.documentElement.classList.add("solo");
+</script>
 </head>
 <body>
   <header class="topbar">
