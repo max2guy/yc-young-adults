@@ -308,7 +308,6 @@ function makeVcard(data){
   const name = esc(get("name") || "이름 없음");
   const lines = ["BEGIN:VCARD", "VERSION:3.0", "N:" + name + ";;;;", "FN:" + name,
     "TEL;TYPE=CELL:" + get("phone").replace(/[^0-9+\-]/g, ""), "ORG:연천장로교회 청년부"];
-  if(birthText(get("birthday"))) lines.push("BDAY:" + get("birthday"));
   lines.push("END:VCARD");
   return lines.join("\r\n") + "\r\n";
 }
