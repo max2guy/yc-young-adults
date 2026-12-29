@@ -87,6 +87,19 @@
   .p-foot{display:flex; align-items:center; gap:8px; margin-top:18px;}
   .p-foot span{margin-right:auto; font-size:12px; color:var(--muted);}
   .p-foot button{height:40px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .tabs{display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
+  .tabs button{height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .tabs button[aria-selected="true"]{background:var(--sage-dark); color:#fff;}
+  .groups{display:grid; grid-template-columns:1fr 1fr; gap:12px; align-items:start;}
+  .group{min-width:0; padding:12px; border:1px solid var(--line); border-top:4px solid var(--c); border-radius:14px; background:var(--card);}
+  .group-head{display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 6px; margin-bottom:10px;}
+  .group-title{font:700 16px 'Noto Serif KR',serif; color:var(--c); word-break:keep-all;}
+  .group-count{font-size:12px; font-weight:700; color:var(--muted);}
+  .members{display:flex; flex-wrap:wrap; gap:6px;}
+  .members .chip{width:auto; max-width:100%; padding:7px 12px; border-radius:999px;}
+  .group.wide{grid-column:1 / -1;}
+  .group.rest{--c:#9A9A8C; border-style:dashed; border-top-style:solid;}
+  .groups-note{grid-column:1 / -1; margin:0; font-size:12px; color:var(--muted); text-align:center; word-break:keep-all;}
   [hidden]{display:none !important;}
   .solo .back{display:none;}
 </style>
@@ -115,7 +128,13 @@
       <div class="total" id="total">불러오는 중…</div>
     </div>
 
-    <div class="grid">
+    <nav class="tabs" role="tablist" aria-label="보기 방식">
+      <button type="button" role="tab" data-view="list" aria-selected="true">명단</button>
+      <button type="button" role="tab" data-view="blood" aria-selected="false">혈맹</button>
+      <button type="button" role="tab" data-view="mbti" aria-selected="false">MBTI</button>
+    </nav>
+
+    <div class="grid" id="view-list">
       <section class="col">
         <div class="col-head">
           <span class="col-title">학생부</span>
@@ -133,6 +152,9 @@
         <div class="list" id="list-직장인"></div>
       </section>
     </div>
+
+    <div class="groups" id="view-blood" hidden></div>
+    <div class="groups" id="view-mbti" hidden></div>
   </div>
 
   <div class="modal" id="profile">
@@ -428,6 +450,59 @@ function closeProfile(){
 $("profile-backdrop").onclick = closeProfile;
 document.addEventListener("keydown", e=>{ if(e.key === "Escape" && shown) closeProfile(); });
 
+// 혈맹·MBTI 모임: 학생부와 직장부를 합쳐 같은 것끼리 모읍니다.
+const members = {}; // 구분 -> [{type, key, data}]
+const BLOODS = [["A형","#B4504A"],["B형","#3F6FA8"],["O형","#B8860B"],["AB형","#76589E"]];
+const MBTIS = [
+  // 분석가(NT), 외교관(NF), 관리자(SJ), 탐험가(SP) 순서
+  ...["INTJ","INTP","ENTJ","ENTP"].map(v => [v, "#76589E"]),
+  ...["INFJ","INFP","ENFJ","ENFP"].map(v => [v, "#4A7F58"]),
+  ...["ISTJ","ISFJ","ESTJ","ESFJ"].map(v => [v, "#3F6FA8"]),
+  ...["ISTP","ISFP","ESTP","ESFP"].map(v => [v, "#B8860B"])
+];
+
+function groupCard(title, color, people, extra){
+  const card = el("section", "group" + (extra ? " " + extra : ""));
+  if(color) card.style.setProperty("--c", color);
+  const head = el("div", "group-head");
+  head.append(el("span", "group-title", title), el("span", "group-count", people.length + "명"));
+  const list = el("div", "members");
+  list.append(...people.map(p => buildItem(p.type, p.key, p.data)));
+  if(!people.length) list.appendChild(el("div", "empty", "아직 없습니다"));
+  card.append(head, list);
+  return card;
+}
+
+function renderGroups(){
+  if(!Object.keys(TYPES).every(t => t in members)) return;
+  const all = Object.keys(TYPES).flatMap(t => members[t])
+    .sort((a,b)=> String(a.data.name || "").localeCompare(String(b.data.name || ""), "ko"));
+  const pick = (field, value) => all.filter(p => String(p.data[field] || "") === value);
+  const rest = (field, values) => all.filter(p => !values.some(([v]) => v === String(p.data[field] || "")));
+
+  const blood = BLOODS.map(([v, color]) => groupCard(v + " 혈맹", color, pick("blood", v)));
+  const noBlood = rest("blood", BLOODS);
+  if(noBlood.length) blood.push(groupCard("혈맹 미정", "", noBlood, "wide rest"),
+    el("p", "groups-note", "혈액형을 적으면 해당 혈맹으로 들어갑니다."));
+  $("view-blood").replaceChildren(...blood);
+
+  // MBTI는 16가지라 사람이 있는 유형만 보여 줍니다.
+  const mbti = MBTIS.map(([v, color]) => [v, color, pick("mbti", v)])
+    .filter(([, , people]) => people.length)
+    .map(([v, color, people]) => groupCard(v, color, people));
+  if(!mbti.length) mbti.push(el("p", "groups-note", "아직 MBTI를 적은 사람이 없습니다."));
+  const noMbti = rest("mbti", MBTIS);
+  if(noMbti.length) mbti.push(groupCard("MBTI 미정", "", noMbti, "wide rest"));
+  $("view-mbti").replaceChildren(...mbti);
+}
+
+document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=>{
+  document.querySelectorAll("[data-view]").forEach(other => {
+    other.setAttribute("aria-selected", other === tab);
+    $("view-" + other.dataset.view).hidden = other !== tab;
+  });
+});
+
 function updateTotal(){
   const types = Object.keys(TYPES);
   if(!types.every(t => t in counts)) return;
@@ -443,6 +518,8 @@ Object.keys(TYPES).forEach(type=>{
     list.replaceChildren(...keys.map(k => buildItem(type, k, val[k])));
     if(!keys.length) list.appendChild(el("div", "empty", "아직 없습니다"));
     counts[type] = keys.length;
+    members[type] = keys.map(k => ({type, key: k, data: val[k]}));
+    renderGroups();
     $("count-" + type).textContent = keys.length + "명";
     updateTotal();
     if(shown && shown.type === type) val[shown.key] ? showProfile(val[shown.key]) : closeProfile();
