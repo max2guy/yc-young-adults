@@ -118,8 +118,7 @@
   .group.type{align-items:stretch; padding:14px;}
   .type-head{display:flex; align-items:center; gap:12px;}
   .portrait{flex:none; width:80px; height:80px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 3px var(--line-c);}
-  .portrait svg, .p-avatar.bible svg{display:block; width:100%; height:100%;}
-  .p-avatar.bible{width:112px; height:112px; overflow:hidden;}
+  .portrait svg{display:block; width:100%; height:100%;}
   .type-name{flex:1; min-width:0;}
   .type-head .group-title{margin:0; text-align:left;}
   .type-head .group-nick{text-align:left;}
@@ -423,9 +422,7 @@ function showProfile(data){
   close.onclick = closeProfile;
   const title = el("h2", "p-name", name);
   title.id = "p-name";
-  const face = el("div", "p-avatar", [...name].slice(-2).join(""));
-  if(hasBible(get("mbti"))){ face.classList.add("bible"); face.innerHTML = bibleSvg(get("mbti")); }
-  head.append(close, face, title);
+  head.append(close, el("div", "p-avatar", [...name].slice(-2).join("")), title);
   const belong = ({"학생":["school","grade"], "직장인":["company","job"], "교역자":["role"]})[type].map(get).filter(Boolean).join(" · ");
   if(belong) head.appendChild(el("p", "p-sub", belong));
   const badges = el("div", "p-badges");
@@ -582,7 +579,7 @@ function dropSvg(kind){
     + face + blush(15, 49, 52) + sparkle + `</svg>`;
 }
 
-// 성경 인물 삽화(직접 그린 고정 그림). MBTI로 골라 얼굴 사진 대신 씁니다.
+// 성경 인물 삽화(직접 그린 고정 그림). 결맹 카드에만 씁니다(사람 얼굴에는 쓰지 않음).
 // bg 배경, robe 옷, sash 띠, hair [모양, 색], beard [길이, 색], hat [종류, 색], eyes 눈, skin 피부, prop 소품
 const BIBLE_ART = {
   INTJ:{bg:"#E9DEF8", robe:"#7B5A45", sash:"#C98F4E", hair:["bald","#5A4334"], beard:["long","#5A4334"], prop:"scroll"},
@@ -664,8 +661,6 @@ function bibleSvg(type){
     + beard + front + brow + eyes + lashes + blush(35, 65, 55)
     + shape("M44 62q6 7 12 0z", "#A8433F") + hats + `<g transform="${shift}">${PROPS[a.prop]()}</g></svg>`;
 }
-// DB 값은 목록에 있는 유형일 때만 그림을 고르는 데 씁니다.
-const hasBible = type => Object.prototype.hasOwnProperty.call(BIBLE_ART, type);
 
 // 개인 아바타: 이름으로 색·귀·눈·입을 정해서, 같은 사람은 늘 같은 얼굴입니다.
 const SKINS = ["#FFC9C2","#FFDCA8","#FFF0A6","#CDEBB0","#BDE7E4","#C9DBFF","#DECCF7","#FFCDE4"];
@@ -707,12 +702,11 @@ function avatarSvg(name){
   return `<svg viewBox="0 0 48 48" aria-hidden="true">${head}${eye()}${blush(12.500, 35.500, 32.500)}${mouth()}</svg>`;
 }
 
-function mate(p, plain){
+function mate(p){
   const name = String(p.data.name || "(이름 없음)");
   const btn = el("button", "mate");
   btn.type = "button";
-  const type = String(p.data.mbti || "");
-  btn.innerHTML = !plain && hasBible(type) ? bibleSvg(type) : avatarSvg(name);
+  btn.innerHTML = avatarSvg(name);
   btn.appendChild(el("span", "", name));
   btn.onclick = ()=>{ shown = {type: p.type, key: p.key}; showProfile(p.data); };
   return btn;
@@ -752,7 +746,7 @@ function typeCard([type, keyword, hero, reason], colors, people){
   card.append(head, story);
   if(people.length){
     const list = el("div", "members");
-    list.append(...people.map(p => mate(p, true)));
+    list.append(...people.map(p => mate(p)));
     card.appendChild(list);
   }
   return card;
