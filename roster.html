@@ -498,7 +498,7 @@ function dexCard(type, key, data){
   [BLOOD_TRAITS[get("blood")] && get("blood") + " 혈맹", SPECIAL_MOVES[get("mbti")] && get("mbti") + " 결맹",
     animal && animal + "띠맹", town && town !== "그 밖" && "출몰: " + town].filter(Boolean)
     .forEach(t => types.appendChild(el("span", "", t)));
-  id.append(el("div", "dex-no", "이음 도감 No." + no), el("div", "dex-name", name), types);
+  id.append(el("div", "dex-no", "이음 도감 No." + no), el("div", "dex-name", monName(data)), types);
   const top = el("div", "dex-top");
   top.append(art, id);
 
@@ -834,12 +834,15 @@ function avatarSvg(name){
   return `<svg viewBox="0 0 48 48" aria-hidden="true">${head}${eye()}${blush(12.500, 35.500, 32.500)}${mouth()}</svg>`;
 }
 
+// 도감 속 이름은 "○○○몬". 연락처 이름은 바꾸지 않습니다.
+const monName = data => String(data.name || "").trim() ? String(data.name).trim() + "몬" : "(이름 없음)";
+
 function mate(p, dex){
   const name = String(p.data.name || "(이름 없음)");
   const btn = el("button", "mate");
   btn.type = "button";
   btn.innerHTML = avatarSvg(name);
-  btn.appendChild(el("span", "", name));
+  btn.appendChild(el("span", "", dex ? monName(p.data) : name));
   btn.onclick = ()=>{ shown = {type: p.type, key: p.key, dex}; showProfile(p.data); };
   return btn;
 }
