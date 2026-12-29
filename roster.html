@@ -141,6 +141,28 @@
   .pastors{display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:6px; margin-left:auto; min-width:0;}
   .pastors .label{font-size:11px; font-weight:700; color:#D9B65A;}
   .pastors button{max-width:100%; min-height:32px; padding:4px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.14); color:#fff; font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer; overflow-wrap:anywhere;}
+  .dex{margin-top:16px; padding:14px; border-radius:22px; border:3px solid #E6C35C; background:linear-gradient(170deg,#33425A,#1D2634); color:#fff; font-family:'Jua','Noto Sans KR',sans-serif; word-break:keep-all;}
+  .dex-top{display:flex; align-items:center; gap:12px;}
+  .dex-art{flex:none; width:88px; height:88px; display:flex; align-items:center; justify-content:center; border-radius:18px; border:2px solid #E6C35C; background:radial-gradient(circle at 50% 40%,#FFF8DE,#BFE3F2);}
+  .dex-art svg{width:68px; height:68px; overflow:visible; animation:bob 2.6s ease-in-out infinite;}
+  .dex-id{min-width:0;}
+  .dex-no{font-size:13px; color:#E6C35C;}
+  .dex-name{font-size:22px; overflow-wrap:anywhere;}
+  .dex-types{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
+  .dex-types span{padding:1px 9px; border-radius:999px; background:rgba(255,255,255,.14); font-size:12px;}
+  .stats{margin-top:12px;}
+  .stat{display:grid; grid-template-columns:58px 1fr 54px; align-items:center; gap:8px; margin-top:6px; font-size:14px;}
+  .bar{height:11px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.14);}
+  .bar i{display:block; height:100%; border-radius:999px; background:var(--c); animation:grow .9s ease-out;}
+  .stat b{text-align:right; font-weight:400; font-variant-numeric:tabular-nums;}
+  .dex-label{margin:14px 0 6px; font-size:13px; color:#E6C35C;}
+  .move{display:flex; gap:8px; margin-top:6px; padding:8px 10px; border-radius:12px; background:rgba(255,255,255,.09); font-size:14px; line-height:1.45;}
+  .move em{flex:none; font-style:normal; color:#B9D6FF;}
+  .move span{min-width:0; overflow-wrap:anywhere;}
+  .move.special{border:1.5px solid #E6C35C; background:rgba(230,195,92,.16);}
+  .move.special em{color:#FFD97A;}
+  @keyframes grow{ from{width:0;} }
+  @media (prefers-reduced-motion:reduce){ .dex-art svg, .bar i{animation:none;} }
   [hidden]{display:none !important;}
   body .back{display:none;}
   .from-hub body .back{display:inline-flex;}
@@ -417,6 +439,80 @@ function saveContact(data){
   if(/Android/i.test(ua)) alert("연락처 파일을 내려받았습니다.\n화면 아래(또는 알림창)의 파일을 눌러 [연락처]로 저장해 주세요.");
 }
 
+// ── 몬스터 도감 카드 ──
+// 체력=태어난 해, 공격력=전화 뒷 4자리, 민첩성=전화 가운데 4자리, 방어력=생일 월일, 거룩력=성경 구절 장·절
+function dexStats(data){
+  const birth = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(data.birthday || ""));
+  const phone = formatPhone(String(data.phone || "")).split("-");
+  const full = phone.length === 3 && phone[2].length === 4;
+  const verse = String(data.verse || "");
+  // "5:28", "5장 28절" → 528 / "23편" → 23
+  const ref = /(\d+)\s*(?:[:：]|장|편)\s*(\d+)?/.exec(verse) || /(\d+)(?!\d|\s*서)/.exec(verse);
+  return [ // [이름, 값, 막대의 최댓값, 색]
+    ["체력", birth ? +birth[1] : null, 2100, "#FF7D7D"],
+    ["공격력", full ? +phone[2] : null, 9999, "#FFA94D"],
+    ["민첩성", full ? +phone[1] : null, 9999, "#6FD6A0"],
+    ["방어력", birth ? +birth[2] * 100 + +birth[3] : null, 1231, "#6FB7F0"],
+    ["거룩력", ref ? +(ref[1] + (ref[2] || "")) : null, 1500, "#FFD95A"]
+  ];
+}
+// 필살기: MBTI에 해당하는 성경 인물의 대표 장면
+const SPECIAL_MOVES = {
+  INTJ:"다메섹의 섬광", INTP:"지혜의 재판", ENTJ:"52일 성벽 쌓기", ENTP:"불꽃 변론",
+  INFJ:"눈물의 기도", INFP:"사랑의 편지", ENFJ:"위로의 격려", ENFP:"물맷돌 던지기",
+  ISTJ:"묵묵한 수호", ISFJ:"이삭 줍기", ESTJ:"홍해 가르기", ESFJ:"사랑의 한 상 차림",
+  ISTP:"장인의 손길", ISFP:"향유 옥합", ESTP:"기둥 무너뜨리기", ESFP:"물 위를 걷기"
+};
+const BLOOD_TRAITS = {"A형":"꼼꼼한 기록가", "B형":"자유로운 발상", "O형":"든든한 포용력", "AB형":"반짝이는 재치"};
+
+function dexCard(type, key, data){
+  const get = f => String(data[f] || "").trim();
+  const name = get("name") || "(이름 없음)";
+  // 도감 번호: 등록한 순서
+  const keys = Object.values(members).flat().map(p => p.key).sort();
+  const no = String(keys.indexOf(key) + 1).padStart(3, "0");
+  const card = el("section", "dex");
+
+  const art = el("div", "dex-art");
+  art.innerHTML = avatarSvg(name); // 이름으로 만든 고정 그림
+  art.setAttribute("aria-hidden", "true");
+  const id = el("div", "dex-id");
+  const types = el("div", "dex-types");
+  const animal = zodiacOf(get("birthday")), town = regionOf(get("address"));
+  [BLOOD_TRAITS[get("blood")] && get("blood") + " 혈맹", SPECIAL_MOVES[get("mbti")] && get("mbti") + " 결맹",
+    animal && animal + "띠맹", town && town !== "그 밖" && town + " 동네맹"].filter(Boolean)
+    .forEach(t => types.appendChild(el("span", "", t)));
+  id.append(el("div", "dex-no", "이음 도감 No." + no), el("div", "dex-name", name), types);
+  const top = el("div", "dex-top");
+  top.append(art, id);
+
+  const stats = el("div", "stats");
+  dexStats(data).forEach(([label, value, max, color])=>{
+    const row = el("div", "stat");
+    const bar = el("span", "bar"), fill = el("i");
+    fill.style.width = value === null ? "0" : Math.max(4, Math.min(100, value / max * 100)) + "%";
+    fill.style.setProperty("--c", color);
+    bar.appendChild(fill);
+    row.append(el("span", "", label), bar, el("b", "", value === null ? "??" : String(value)));
+    stats.appendChild(row);
+  });
+  card.append(top, stats);
+
+  const move = (kind, text, extra) => {
+    const row = el("div", "move" + (extra ? " " + extra : ""));
+    row.append(el("em", "", kind), el("span", "", text));
+    card.appendChild(row);
+  };
+  card.appendChild(el("div", "dex-label", "특성 · 기술 · 필살기"));
+  const hasOwn = (table, k) => Object.prototype.hasOwnProperty.call(table, k);
+  move("✨ 특성", hasOwn(BLOOD_TRAITS, get("blood")) ? BLOOD_TRAITS[get("blood")] : "아직 숨겨져 있음");
+  move("🎵 기술", get("praise") ? `찬양 버프 「${get("praise")}」` : "아직 못 배움");
+  move("🍚 기술", get("food") ? `먹방 회복 「${get("food")}」` : "아직 못 배움");
+  const bible = MBTIS.find(m => m[0] === get("mbti"));
+  move("⚡ 필살기", bible ? `${SPECIAL_MOVES[bible[0]]} (${bible[2]})` : "아직 각성 전", "special");
+  return card;
+}
+
 function showProfile(data){
   const {type, key} = shown;
   const get = f => String(data[f] || "").trim();
@@ -469,6 +565,7 @@ function showProfile(data){
       body.appendChild(row);
     });
   };
+  body.appendChild(dexCard(type, key, data));
   const b = birthText(get("birthday"));
   section("연락처", [["전화", phone], ["생일", b ? b.main : get("birthday"), b && b.sub], ["주소", get("address")]]);
   if(type === "학생") section("학교", [["학교", get("school")], ["학년", get("grade")]]);
