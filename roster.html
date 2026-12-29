@@ -1086,7 +1086,7 @@ function renderGroups(){
     ...zodiac);
 }
 
-// 첫 화면은 명단. Fun Mode를 켜면 맹·출몰지역 화면이 나옵니다.
+// 첫 화면은 연락처. Fun Mode를 켜면 맹·출몰지역 화면이 나옵니다.
 let funView = "blood";
 function showView(name){
   ["list","blood","mbti","zodiac","town"].forEach(view => $("view-" + view).hidden = view !== name);
@@ -1097,7 +1097,7 @@ $("fun-toggle").onclick = ()=>{
   const on = $("tabs").hidden;
   $("tabs").hidden = !on;
   $("fun-toggle").setAttribute("aria-pressed", on);
-  $("fun-toggle").textContent = on ? "← 명단으로 돌아가기" : "🎉 Fun Mode";
+  $("fun-toggle").textContent = on ? "← 연락처로 돌아가기" : "🎉 Fun Mode";
   showView(on ? funView : "list");
 };
 
@@ -1130,7 +1130,7 @@ Object.keys(TYPES).forEach(type=>{
       if(keys.includes(key)){ shown = {type, key}; showProfile(val[key]); }
     }
   }, ()=>{
-    $("total").textContent = "명단을 불러오지 못했습니다.";
+    $("total").textContent = "연락처를 불러오지 못했습니다.";
   });
 });
 
