@@ -87,8 +87,8 @@
   .p-foot{display:flex; align-items:center; gap:8px; margin-top:18px;}
   .p-foot span{margin-right:auto; font-size:12px; color:var(--muted);}
   .p-foot button{height:40px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer;}
-  .tabs{display:grid; grid-template-columns:repeat(5,1fr); gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
-  .tabs button{height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  .tabs{display:grid; grid-template-columns:repeat(4,1fr) 1.45fr; gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
+  .tabs button{white-space:nowrap; padding:0 2px; height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .tabs button[aria-selected="true"]{background:var(--sage-dark); color:#fff;}
   .groups{display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; align-items:stretch;}
   .group{position:relative; min-width:0; display:flex; flex-direction:column; align-items:center; padding:12px 8px 14px; border:2px solid var(--line-c); border-radius:26px; background:linear-gradient(180deg,var(--soft),#fff 78%); box-shadow:0 4px 0 var(--line-c);}
@@ -200,7 +200,7 @@
       <button type="button" role="tab" data-view="blood" aria-selected="false">혈맹</button>
       <button type="button" role="tab" data-view="mbti" aria-selected="false">결맹</button>
       <button type="button" role="tab" data-view="zodiac" aria-selected="false">띠맹</button>
-      <button type="button" role="tab" data-view="town" aria-selected="false">동네맹</button>
+      <button type="button" role="tab" data-view="town" aria-selected="false">출몰지역</button>
     </nav>
 
     <div class="grid" id="view-list">
@@ -480,7 +480,7 @@ function dexCard(type, key, data){
   const types = el("div", "dex-types");
   const animal = zodiacOf(get("birthday")), town = regionOf(get("address"));
   [BLOOD_TRAITS[get("blood")] && get("blood") + " 혈맹", SPECIAL_MOVES[get("mbti")] && get("mbti") + " 결맹",
-    animal && animal + "띠맹", town && town !== "그 밖" && town + " 동네맹"].filter(Boolean)
+    animal && animal + "띠맹", town && town !== "그 밖" && "출몰: " + town].filter(Boolean)
     .forEach(t => types.appendChild(el("span", "", t)));
   id.append(el("div", "dex-no", "이음 도감 No." + no), el("div", "dex-name", name), types);
   const top = el("div", "dex-top");
@@ -857,7 +857,7 @@ function typeCard([type, keyword, hero, reason], colors, people){
   return card;
 }
 
-// 동네맹: 주소 글자에서 읍·면(또는 시)만 읽어 모읍니다. 주소를 외부 서비스로 보내지 않습니다.
+// 출몰지역: 주소 글자에서 읍·면(또는 시)만 읽어 모읍니다. 주소를 외부 서비스로 보내지 않습니다.
 // [읍·면, 약도 x, y, 주소에서 찾을 말] — 둥근 약도 위의 대략적인 자리
 const EUPMYEON = [
   ["중면",170,44,/중면/], ["신서면",272,52,/신서면|대광리|도신리/], ["왕징면",82,86,/왕징/],
@@ -1044,17 +1044,17 @@ function renderGroups(){
   const cards = names.map((town, i)=>{
     const near = local.includes(town);
     const unsure = town === "그 밖"; // 주소에 읍·면·시 이름이 없는 경우
-    const card = groupCard({title: town, nick: `${unsure ? "읍·면을 적으면 약도에 올라가요" : near ? "우리 동네" : "바다 건너 함께"} · ${Math.round(counts[town] / total * 100)}%`,
+    const card = groupCard({title: town, nick: `${unsure ? "읍·면을 적으면 약도에 올라가요" : near ? "자주 출몰" : "바다 건너 출몰"} · ${Math.round(counts[town] / total * 100)}%`,
       colors: near ? [NF, SP][i % 2] : [SJ, NT][i % 2], people: towns.filter(t => t[1] === town).map(t => t[0]), animal: unsure ? "🧭" : near ? "🏡" : "🏝️"});
     card.dataset.town = town;
     return card;
   });
   if(!cards.length) cards.push(el("p", "groups-note", "아직 주소를 적은 사람이 없습니다."));
   const noTown = towns.filter(t => !t[1]).map(t => t[0]);
-  if(noTown.length) cards.push(groupCard({title: "동네 미정", nick: "어느 동네에 살까?", colors: REST_COLORS, people: noTown, animal: "🥚", extra: "wide rest"}),
+  if(noTown.length) cards.push(groupCard({title: "출몰지역 미상", nick: "어디서 나타날까?", colors: REST_COLORS, people: noTown, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "주소에 읍·면 이름을 적으면 약도에 표시됩니다."));
   $("view-town").replaceChildren(
-    meaning("동네맹", "같은 동네를 지키는 우리! 연천 곳곳의 청년 분포도.", "🏡🌳⛵🏝️"),
+    meaning("출몰지역", "우리 청년들이 자주 나타나는 곳! 연천 곳곳의 분포도.", "🏡🌳⛵🏝️"),
     map, ...cards);
   map.querySelectorAll(".spot").forEach(spot => spot.onclick = ()=>{
     const card = cards.find(c => c.dataset && c.dataset.town === spot.dataset.town);
