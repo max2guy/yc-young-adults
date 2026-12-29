@@ -169,9 +169,13 @@
   .sheet.dex-only .dex{margin-top:0;}
   .sheet.dex-only .p-close{top:22px; right:22px;}
   .sheet.dex-only .dex-id{padding-right:34px;}
-  .fun-btn{display:block; width:100%; height:46px; margin:0 0 14px; border:0; border-radius:999px; background:linear-gradient(90deg,#FF9F80,#FFCB52 45%,#86B7F2); color:#fff; font:400 18px 'Jua','Noto Sans KR',sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.22); cursor:pointer;}
-  .fun-btn:active{transform:scale(.98);}
-  .fun-btn[aria-pressed="true"]{height:38px; border:1px solid var(--line); background:#fff; color:var(--sage-dark); font-size:14px; text-shadow:none;}
+  .mode{display:grid; grid-template-columns:1.25fr 1fr; gap:8px; margin:0 0 14px;}
+  .mode button{white-space:nowrap; height:46px; padding:0 6px; border-radius:999px; cursor:pointer;}
+  .mode button:active{transform:scale(.97);}
+  #mode-normal{border:1px solid var(--line); background:#fff; color:var(--muted); font:700 14px 'Noto Sans KR',sans-serif;}
+  #mode-normal[aria-pressed="true"]{border-color:var(--sage-dark); background:var(--sage-dark); color:#fff;}
+  #mode-fun{border:3px solid transparent; background:linear-gradient(90deg,#FF9F80,#FFCB52 45%,#86B7F2) border-box; color:#fff; font:400 17px 'Jua','Noto Sans KR',sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.28); opacity:.75;}
+  #mode-fun[aria-pressed="true"]{opacity:1; border-color:#3A332E;}
   [hidden]{display:none !important;}
   body .back{display:none;}
   .from-hub body .back{display:inline-flex;}
@@ -204,7 +208,10 @@
       </div>
     </div>
 
-    <button type="button" class="fun-btn" id="fun-toggle" aria-pressed="false">🎉 Fun Mode</button>
+    <div class="mode" role="group" aria-label="보기 모드">
+      <button type="button" id="mode-normal" aria-pressed="true">📒 정상적인 연락처</button>
+      <button type="button" id="mode-fun" aria-pressed="false">🎉 Fun Mode</button>
+    </div>
     <nav class="tabs" id="tabs" role="tablist" aria-label="Fun Mode 보기 방식" hidden>
       <button type="button" role="tab" data-view="blood" aria-selected="true">혈맹</button>
       <button type="button" role="tab" data-view="mbti" aria-selected="false">결맹</button>
@@ -1086,20 +1093,21 @@ function renderGroups(){
     ...zodiac);
 }
 
-// 첫 화면은 연락처. Fun Mode를 켜면 맹·출몰지역 화면이 나옵니다.
+// 첫 화면은 정상적인 연락처. Fun Mode를 켜면 맹·출몰지역 화면이 나옵니다.
 let funView = "blood";
 function showView(name){
   ["list","blood","mbti","zodiac","town"].forEach(view => $("view-" + view).hidden = view !== name);
   document.querySelectorAll("[data-view]").forEach(tab => tab.setAttribute("aria-selected", tab.dataset.view === name));
 }
 document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=> showView(funView = tab.dataset.view));
-$("fun-toggle").onclick = ()=>{
-  const on = $("tabs").hidden;
-  $("tabs").hidden = !on;
-  $("fun-toggle").setAttribute("aria-pressed", on);
-  $("fun-toggle").textContent = on ? "← 연락처로 돌아가기" : "🎉 Fun Mode";
-  showView(on ? funView : "list");
-};
+function setMode(fun){
+  $("tabs").hidden = !fun;
+  $("mode-normal").setAttribute("aria-pressed", !fun);
+  $("mode-fun").setAttribute("aria-pressed", fun);
+  showView(fun ? funView : "list");
+}
+$("mode-normal").onclick = ()=> setMode(false);
+$("mode-fun").onclick = ()=> setMode(true);
 
 function updateTotal(){
   const types = ["학생", "직장인"]; // 총 인원은 청년만 셉니다
