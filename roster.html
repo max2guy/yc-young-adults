@@ -760,12 +760,12 @@ function typeCard([type, keyword, hero, reason], colors, people){
 }
 
 // 동네맹: 주소 글자에서 읍·면(또는 시)만 읽어 모읍니다. 주소를 외부 서비스로 보내지 않습니다.
-// [읍·면, 약도 x, y, 주소에서 찾을 말]
+// [읍·면, 약도 x, y, 주소에서 찾을 말] — 좌표는 실제 위치를 옮긴 것(글자가 겹치지 않게 조금 조정)
 const EUPMYEON = [
-  ["중면",172,42,/중면/], ["신서면",284,58,/신서면|대광리|도신리/], ["왕징면",82,82,/왕징/],
-  ["군남면",170,108,/군남|진상리|선곡리/], ["연천읍",264,134,/연천읍|차탄리|옥산리|현가리|통현리/],
-  ["백학면",66,160,/백학|두일리/], ["미산면",128,190,/미산/], ["전곡읍",214,200,/전곡|은대리/],
-  ["청산면",272,258,/청산|초성리|대전리|장탄리/], ["장남면",48,236,/장남/]
+  ["중면",114,120,/중면/], ["신서면",170,94,/신서면|대광리|도신리/], ["왕징면",82,176,/왕징/],
+  ["군남면",116,164,/군남|진상리|선곡리/], ["연천읍",157,156,/연천읍|차탄리|옥산리|현가리|통현리/],
+  ["백학면",58,234,/백학|두일리/], ["미산면",96,212,/미산/], ["전곡읍",142,214,/전곡|은대리/],
+  ["청산면",166,256,/청산|초성리|대전리|장탄리/], ["장남면",28,254,/장남/]
 ];
 const CITY = "서울|인천|부산|대구|대전|광주|울산|세종|동두천|남양주|양주|의정부|파주|포천|고양|구리|수원|성남|용인|화성|안양|부천|김포|철원|춘천|원주|천안|청주|전주|안산|평택|하남|광명|시흥|군포|의왕|오산|이천|안성|여주|과천|가평|양평";
 const UNKNOWN_EUP = "연천(읍·면 미상)";
@@ -783,40 +783,99 @@ function regionOf(address){
 }
 
 // 약도 그림에는 고정된 지명과 숫자만 넣습니다.
+// 연천은 실제 모양에 가깝게 가운데 두고, 멀리 사는 지역은 실제 방향의 섬으로 그립니다.
+// [위도, 경도] — 시·군청 근처의 대략적인 위치
+const CITY_AT = {
+  "서울":[37.57,126.98], "인천":[37.46,126.71], "부산":[35.18,129.08], "대구":[35.87,128.60], "대전":[36.35,127.38],
+  "광주":[35.16,126.85], "울산":[35.54,129.31], "세종":[36.48,127.29], "동두천":[37.90,127.06], "남양주":[37.64,127.22],
+  "양주":[37.79,127.05], "의정부":[37.74,127.03], "파주":[37.76,126.78], "포천":[37.89,127.20], "고양":[37.66,126.83],
+  "구리":[37.59,127.13], "수원":[37.26,127.03], "성남":[37.42,127.13], "용인":[37.24,127.18], "화성":[37.20,126.83],
+  "안양":[37.39,126.96], "부천":[37.50,126.77], "김포":[37.62,126.72], "철원":[38.15,127.31], "춘천":[37.88,127.73],
+  "원주":[37.34,127.92], "천안":[36.81,127.11], "청주":[36.64,127.49], "전주":[35.82,127.15], "안산":[37.32,126.83],
+  "평택":[36.99,127.11], "하남":[37.54,127.21], "광명":[37.48,126.86], "시흥":[37.38,126.80], "군포":[37.36,126.94],
+  "의왕":[37.34,126.97], "오산":[37.15,127.08], "이천":[37.27,127.44], "안성":[37.01,127.28], "여주":[37.30,127.64],
+  "과천":[37.43,126.99], "가평":[37.83,127.51], "양평":[37.49,127.49]
+};
+const LAND = [[6,264],[19,224],[50,200],[57,160],[76,128],[101,88],[120,40],[158,8],[183,0],[214,24],[208,72],[221,112],[195,144],[208,192],[189,224],[183,272],[151,280],[132,256],[107,248],[76,264],[44,280]];
+const LAND_X = 60, LAND_Y = 30;
+
+function inLand(x, y){
+  let inside = false;
+  for(let i = 0, j = LAND.length - 1; i < LAND.length; j = i++){
+    const [xi, yi] = [LAND[i][0] + LAND_X, LAND[i][1] + LAND_Y], [xj, yj] = [LAND[j][0] + LAND_X, LAND[j][1] + LAND_Y];
+    if((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) inside = !inside;
+  }
+  return inside;
+}
+
+// 실제 방향 그대로, 가까운 곳은 가까이 놓되 연천이나 다른 섬과 겹치면 조금씩 밀어냅니다.
+function placeIslands(cities){
+  const center = [LAND_X + 125, LAND_Y + 160];
+  const placed = [];
+  const clear = (x, y) => {
+    for(let dx = -28; dx <= 28; dx += 14) for(let dy = -20; dy <= 42; dy += 15.5) if(inLand(x + dx, y + dy)) return false;
+    return placed.every(([, px, py]) => Math.abs(px - x) >= 58 || Math.abs(py - y) >= 60);
+  };
+  const info = city => {
+    const [lat, lon] = CITY_AT[city] || [37.4, 127.0];
+    const dx = (lon - 127.03) * .788, dy = lat - 38.07;
+    return {bearing: Math.atan2(dx, dy), km: Math.hypot(dx, dy) * 111};
+  };
+  cities.slice().sort((a,b) => info(a).km - info(b).km).forEach(city => {
+    const {bearing, km} = info(city);
+    const radius = 130 + 45 * Math.log(Math.max(km, 20) / 20);
+    for(let push = 0; push <= 900; push += 8){
+      for(const turn of [0, 8, -8, 16, -16, 24, -24, 32, -32]){
+        const angle = bearing + turn * Math.PI / 180;
+        const x = Math.round(Math.min(309, Math.max(31, center[0] + (radius + push) * Math.sin(angle))));
+        const y = Math.round(center[1] - (radius + push) * Math.cos(angle));
+        if(y >= 24 && clear(x, y)){ placed.push([city, x, y]); return; }
+      }
+    }
+    placed.push([city, 170, Math.max(LAND_Y + 320, ...placed.map(p => p[2])) + 64]); // 자리를 못 찾으면 맨 아래
+  });
+  return {center, placed};
+}
+
 function townMap(counts){
-  const river = d => `<path d="${d}" fill="none" stroke="#A9D4F2" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;
-  const spots = EUPMYEON.map(([name, x, y]) => {
-    const n = counts[name] || 0;
-    const r = n ? Math.min(30, 13 + Math.sqrt(n) * 5) : 7;
-    const circle = n
-      ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#FF9F80" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" fill="#fff">${n}</text>`
-      : `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#A9C79B" stroke-width="2" stroke-dasharray="3 3"/>`;
-    return `<g class="spot" data-town="${name}">${circle}<text x="${x}" y="${y + r + 15}" text-anchor="middle" font-size="13" fill="${n ? "#3A332E" : "#8E9A86"}">${name}</text></g>`;
-  }).join("");
-  // 멀리 사는 청년은 바다 건너 작은 섬으로 그립니다. 지명은 고정 목록(CITY)에 있는 것만 넣습니다.
-  const cities = CITY.split("|").filter(city => counts[city]).sort((a,b) => counts[b] - counts[a]);
-  const perRow = 4, rows = Math.ceil(cities.length / perRow);
-  const height = 292 + rows * 100 + (rows ? 10 : 0);
+  const cities = CITY.split("|").filter(city => counts[city]);
+  const {center: [cx, cy], placed} = placeIslands(cities);
+  const height = Math.max(LAND_Y + 280 + 22, ...placed.map(([, , y]) => y + 46));
+
   const wave = (x, y) => `<path d="M${x} ${y}q5-5 10 0t10 0" fill="none" stroke="#9FCDEB" stroke-width="2.4" stroke-linecap="round"/>`;
-  const waves = [[14,24],[300,20],[10,110],[308,246],[150,278]].map(([x,y]) => wave(x, y)).join("")
-    + Array.from({length: rows}, (_, r) => wave(8, 312 + r * 100) + wave(312, 372 + r * 100)).join("");
-  const islands = cities.map((city, i) => {
-    const row = Math.floor(i / perRow), inRow = Math.min(perRow, cities.length - row * perRow);
-    const x = 170 + (i % perRow - (inRow - 1) / 2) * 80, y = 340 + row * 100 + (i % 2) * 6;
-    return `<g class="spot" data-town="${city}">`
-      + `<ellipse cx="${x}" cy="${y + 17}" rx="37" ry="13" fill="#F6E2B3" stroke="#fff" stroke-width="3"/>`
-      + `<ellipse cx="${x}" cy="${y + 11}" rx="26" ry="10" fill="#BFE0A8"/>`
-      + `<path d="M${x + 17} ${y + 12}q4-12 1-22" fill="none" stroke="#A8774A" stroke-width="3" stroke-linecap="round"/>`
-      + `<path d="M${x + 18} ${y - 10}q-10-7-15 2q9-3 15-2q-3-11-12-9q9 1 12 9q3-11 13-8q-9 0-13 8q10-3 14 5q-7-6-14-5z" fill="#6FAF5E" stroke="#6FAF5E" stroke-width="2" stroke-linejoin="round"/>`
-      + `<circle cx="${x - 7}" cy="${y}" r="13" fill="#6FA8DC" stroke="#fff" stroke-width="3"/><text x="${x - 7}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#fff">${counts[city]}</text>`
-      + `<text x="${x}" y="${y + 47}" text-anchor="middle" font-size="13" fill="#3A332E">${city}</text></g>`;
+  const waves = [[14,96],[296,22],[30,140],[300,96],[10,330],[306,300],[20,420],[296,440],[150,452]]
+    .filter(([x, y]) => y < height - 6 && !inLand(x, y) && placed.every(([, px, py]) => Math.abs(px - x - 10) > 36 || Math.abs(py - y) > 34))
+    .map(([x,y]) => wave(x, y)).join("");
+  const boat = `<g transform="translate(20 34)"><path d="M2 16h30l-6 9H8z" fill="#C98F5A"/><path d="M17 0v15H6zM19 4l9 11h-9z" fill="#fff" stroke="#9FCDEB" stroke-width="1"/></g>`;
+  // 연천과 섬을 잇는 뱃길
+  const routes = placed.map(([, x, y]) => `<path d="M${cx} ${cy}Q${(cx + x) / 2 + 16} ${(cy + y) / 2 - 12} ${x} ${y + 8}" fill="none" stroke="#8EC2E6" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`).join("");
+
+  const islands = placed.map(([city, x, y]) => `<g class="spot" data-town="${city}">`
+      + `<ellipse cx="${x}" cy="${y + 13}" rx="28" ry="11" fill="#F6E2B3" stroke="#fff" stroke-width="2.5"/>`
+      + `<ellipse cx="${x}" cy="${y + 8}" rx="19" ry="8" fill="#BFE0A8"/>`
+      + `<path d="M${x + 12} ${y + 9}q4-10 1-18" fill="none" stroke="#A8774A" stroke-width="2.6" stroke-linecap="round"/>`
+      + `<path d="M${x + 13} ${y - 9}q-8-6-12 2q7-3 12-2q-2-9-9-7q7 1 9 7q2-9 10-7q-7 0-10 7q8-3 11 4q-6-5-11-4z" fill="#6FAF5E" stroke="#6FAF5E" stroke-width="2" stroke-linejoin="round"/>`
+      + `<circle cx="${x - 6}" cy="${y}" r="11.5" fill="#6FA8DC" stroke="#fff" stroke-width="2.5"/><text x="${x - 6}" y="${y + 4.5}" text-anchor="middle" font-size="13" fill="#fff">${counts[city]}</text>`
+      + `<text x="${x}" y="${y + 38}" text-anchor="middle" font-size="12.5" fill="#3A332E">${city}</text></g>`).join("");
+
+  const river = d => `<path d="${d}" fill="none" stroke="#A9D4F2" stroke-width="6" stroke-linecap="round" opacity=".85"/>`;
+  const land = `<g transform="translate(${LAND_X} ${LAND_Y})">`
+    + `<path d="M${LAND.map(p => p.join(" ")).join("L")}z" fill="#E2F0D8" stroke="#fff" stroke-width="10" stroke-linejoin="round"/>`
+    + `<path d="M${LAND.map(p => p.join(" ")).join("L")}z" fill="#E2F0D8" stroke="#BBD8AC" stroke-width="2" stroke-linejoin="round"/>`
+    + river("M132 34C142 80 138 110 116 140S110 188 96 208S52 238 14 262") + river("M206 182Q180 190 160 196T100 210")
+    + `<text x="164" y="52" text-anchor="middle" font-size="20" fill="#8DB57C">연천</text></g>`;
+  const spots = EUPMYEON.map(([name, x0, y0]) => {
+    const x = x0 + LAND_X, y = y0 + LAND_Y;
+    const n = counts[name] || 0;
+    const r = n ? Math.min(20, 9 + Math.sqrt(n) * 3.8) : 4.5;
+    const circle = n
+      ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#FF9F80" stroke="#fff" stroke-width="2.5"/><text x="${x}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#fff">${n}</text>`
+      : `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#A9C79B" stroke-width="1.6" stroke-dasharray="2 2"/>`;
+    return `<g class="spot" data-town="${name}">${circle}<text x="${x}" y="${y + r + 12}" text-anchor="middle" font-size="11.5" fill="${n ? "#3A332E" : "#7F8D76"}" stroke="#E2F0D8" stroke-width="3" paint-order="stroke">${name}</text></g>`;
   }).join("");
-  const boat = rows ? `<g transform="translate(150 256)"><path d="M2 16h30l-6 9H8z" fill="#C98F5A"/><path d="M17 0v15H6zM19 4l9 11h-9z" fill="#fff" stroke="#9FCDEB" stroke-width="1"/></g>` : "";
-  return `<svg viewBox="0 0 340 ${height}" role="img" aria-label="연천군 읍·면과 다른 지역 청년 분포 약도">`
-    + `<rect width="340" height="${height}" rx="18" fill="#DCF0FA"/>` + waves + boat
-    + `<path d="M140 12Q190 0 232 24Q300 14 322 58Q340 104 300 130Q332 182 300 216Q332 268 286 286Q234 296 232 248Q190 250 164 224Q120 236 98 222Q80 284 36 274Q2 262 14 222Q30 190 26 168Q16 120 52 92Q60 54 104 52Q112 20 140 12z" fill="#E2F0D8" stroke="#BBD8AC" stroke-width="2.5"/>`
-    + river("M150 14Q120 70 132 120Q140 150 104 170Q70 196 74 224Q68 250 30 258") + river("M320 168Q268 164 240 172Q196 160 170 166Q140 176 108 172")
-    + spots + islands + `</svg>`;
+
+  return `<svg viewBox="0 0 340 ${height}" role="img" aria-label="연천을 가운데 둔 청년 분포 약도">`
+    + `<rect width="340" height="${height}" rx="18" fill="#DCF0FA"/>` + waves + boat + routes + land + spots + islands + `</svg>`;
 }
 
 function meaning(word, text, parade){
