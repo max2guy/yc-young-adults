@@ -103,7 +103,7 @@
   .group-count{margin:6px 0 10px; padding:1px 12px; border-radius:999px; background:var(--c); color:#fff; font:400 13px 'Jua','Noto Sans KR',sans-serif;}
   .members{display:flex; flex-wrap:wrap; justify-content:center; gap:8px 4px; width:100%;}
   .mate{display:flex; flex-direction:column; align-items:center; gap:2px; width:64px; max-width:100%; padding:0; border:0; background:none; color:var(--ink); font:400 13px/1.25 'Jua','Noto Sans KR',sans-serif; cursor:pointer;}
-  .mate svg{width:46px; height:46px; overflow:visible; transition:transform .18s cubic-bezier(.3,1.8,.5,1);}
+  .mate svg{width:50px; height:50px; border-radius:50%; overflow:visible; transition:transform .18s cubic-bezier(.3,1.8,.5,1);}
   .mate span{max-width:100%; overflow-wrap:anywhere; text-align:center;}
   .mate:hover svg, .mate:focus-visible svg{transform:translateY(-3px) rotate(-6deg) scale(1.08);}
   .mate:active svg{transform:scale(.9);}
@@ -112,12 +112,14 @@
   .meaning{grid-column:1 / -1; margin:0; padding:14px 14px 12px; border-radius:22px; background:#fff; border:2px dashed #E2D5B4; text-align:center; font:400 14px 'Jua','Noto Sans KR',sans-serif; color:var(--muted); word-break:keep-all;}
   .meaning b{display:block; margin-bottom:2px; font:400 22px 'Jua','Noto Sans KR',sans-serif; color:var(--sage-dark);}
   .parade{display:block; margin-bottom:6px; font-size:19px; letter-spacing:1px;}
-  .parade svg{width:30px; height:34px; margin:0 3px; overflow:visible;}
+  .parade svg{width:34px; height:34px; margin:0 3px; border-radius:50%; vertical-align:middle;}
   .category{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin:8px 2px -4px; font:400 19px 'Jua','Noto Sans KR',sans-serif; color:var(--c);}
   .category small{font:700 11.5px 'Noto Sans KR',sans-serif; color:var(--muted);}
   .group.type{align-items:stretch; padding:14px;}
   .type-head{display:flex; align-items:center; gap:12px;}
-  .type-head .mascot.animal{flex:none; width:56px; height:56px; margin:0; font-size:32px;}
+  .portrait{flex:none; width:80px; height:80px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 3px var(--line-c);}
+  .portrait svg, .p-avatar.bible svg{display:block; width:100%; height:100%;}
+  .p-avatar.bible{width:112px; height:112px; overflow:hidden;}
   .type-name{flex:1; min-width:0;}
   .type-head .group-title{margin:0; text-align:left;}
   .type-head .group-nick{text-align:left;}
@@ -126,7 +128,7 @@
   .hero b{margin-right:6px; font:400 16px 'Jua','Noto Sans KR',sans-serif; color:var(--c);}
   .type .members{justify-content:flex-start; margin-top:12px;}
   .type.vacant{padding:12px; box-shadow:none; background:#fff;}
-  .type.vacant .mascot.animal{width:44px; height:44px; font-size:24px; animation:none;}
+  .type.vacant .portrait{width:60px; height:60px;}
   .type.vacant .hero{margin-top:8px; border:0; padding:0 2px; color:var(--muted);}
   @keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);} }
   @media (prefers-reduced-motion:reduce){ .mascot{animation:none;} .mate svg{transition:none;} }
@@ -421,7 +423,9 @@ function showProfile(data){
   close.onclick = closeProfile;
   const title = el("h2", "p-name", name);
   title.id = "p-name";
-  head.append(close, el("div", "p-avatar", [...name].slice(-2).join("")), title);
+  const face = el("div", "p-avatar", [...name].slice(-2).join(""));
+  if(hasBible(get("mbti"))){ face.classList.add("bible"); face.innerHTML = bibleSvg(get("mbti")); }
+  head.append(close, face, title);
   const belong = ({"학생":["school","grade"], "직장인":["company","job"], "교역자":["role"]})[type].map(get).filter(Boolean).join(" · ");
   if(belong) head.appendChild(el("p", "p-sub", belong));
   const badges = el("div", "p-badges");
@@ -466,7 +470,7 @@ function showProfile(data){
   else if(type === "직장인") section("직장", [["직장", get("company")], ["직업", get("job")]]);
   else section("섬김", [["직분", get("role")]]);
   const bible = MBTIS.find(m => m[0] === get("mbti"));
-  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti"), bible && `${bible[1]} · 성경 인물 ${bible[3]}`], ["찬양", get("praise")], ["음식", get("food")]]);
+  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti"), bible && `${bible[1]} · 성경 인물 ${bible[2]}`], ["찬양", get("praise")], ["음식", get("food")]]);
   if(get("verse")){
     const verse = el("div", "p-verse");
     verse.append(el("small", "", "좋아하는 성경구절"), get("verse"));
@@ -512,24 +516,24 @@ const BLOODS = [
 ];
 const NT = ["#8A63B8","#F3ECFC","#D9C8F0"], NF = ["#4F9466","#E9F7EE","#BFE3CB"],
       SJ = ["#4C7FC0","#EAF3FF","#C3D9F5"], SP = ["#C58A0E","#FFF5D9","#F3DDA0"];
-// [유형, 특징 키워드, 동물, 성경 인물, 성경 속 성향 및 근거] — 분석가·외교관·관리자·탐험가 순서로 4개씩
+// [유형, 특징 키워드, 성경 인물, 성경 속 성향 및 근거] — 분석가·외교관·관리자·탐험가 순서로 4개씩
 const MBTIS = [
-  ["INTJ","용의주도한 전략가","🦉","바울","치밀한 신학 체계 구축, 전략적인 선교 경로 설계"],
-  ["INTP","논리적인 사색가","🐙","솔로몬","지혜와 진리에 대한 끊임없는 탐구, 잠언과 전도서 저술"],
-  ["ENTJ","대담한 통솔자","🦁","느헤미야","52일 만에 예루살렘 성벽을 재건한 강력한 추진력과 조직력"],
-  ["ENTP","뜨거운 논쟁가","🦊","아볼로","뛰어난 언변과 논리로 유대인들과 공개 토론을 벌임"],
-  ["INFJ","선의의 옹호자","🦄","예레미야","민족의 아픔에 깊이 공감하며 눈물로 예언한 통찰력"],
-  ["INFP","열정적인 중재자","🦌","요한 (사도)","깊은 내면의 묵상과 ‘사랑’의 가치를 강조한 감수성"],
-  ["ENFJ","정의로운 사회운동가","🐶","바나바","‘위로의 아들’이라 불리며 바울과 마가를 세워준 격려자"],
-  ["ENFP","재기발랄한 활동가","🐬","다윗","예술적 감수성(시편), 열정적인 예배, 사람들을 끄는 매력"],
-  ["ISTJ","청렴결백한 논리주의자","🐢","요셉 (마리아의 남편)","율법을 지키면서도 조용하고 책임감 있게 가정을 지킴"],
-  ["ISFJ","용감한 수호자","🐨","룻","시어머니 나오미를 끝까지 봉양한 헌신적이고 성실한 성품"],
-  ["ESTJ","엄격한 관리자","🐝","모세","수백만 이스라엘 백성을 율법과 조직으로 이끈 지도력"],
-  ["ESFJ","사교적인 외교관","🐰","마르다","손님 대접과 실무적인 섬김에 최선을 다하는 따뜻한 호스트"],
-  ["ISTP","만능 재주꾼","🐱","브살렐","성막의 정교한 기구들을 빚어낸 뛰어난 손재주와 기술력"],
-  ["ISFP","호기심 많은 예술가","🐼","마리아 (마르다의 동생)","상황보다 진심과 감정에 충실하여 옥합을 깨뜨린 순수함"],
-  ["ESTP","모험을 즐기는 사업가","🐯","삼손","즉흥적이고 대담한 행동력, 넘치는 에너지"],
-  ["ESFP","자유로운 영혼의 연예인","🐥","베드로","감정에 솔직하고 행동이 앞서며 분위기 메이커 역할을 함"]
+  ["INTJ","용의주도한 전략가","바울","치밀한 신학 체계 구축, 전략적인 선교 경로 설계"],
+  ["INTP","논리적인 사색가","솔로몬","지혜와 진리에 대한 끊임없는 탐구, 잠언과 전도서 저술"],
+  ["ENTJ","대담한 통솔자","느헤미야","52일 만에 예루살렘 성벽을 재건한 강력한 추진력과 조직력"],
+  ["ENTP","뜨거운 논쟁가","아볼로","뛰어난 언변과 논리로 유대인들과 공개 토론을 벌임"],
+  ["INFJ","선의의 옹호자","예레미야","민족의 아픔에 깊이 공감하며 눈물로 예언한 통찰력"],
+  ["INFP","열정적인 중재자","요한 (사도)","깊은 내면의 묵상과 ‘사랑’의 가치를 강조한 감수성"],
+  ["ENFJ","정의로운 사회운동가","바나바","‘위로의 아들’이라 불리며 바울과 마가를 세워준 격려자"],
+  ["ENFP","재기발랄한 활동가","다윗","예술적 감수성(시편), 열정적인 예배, 사람들을 끄는 매력"],
+  ["ISTJ","청렴결백한 논리주의자","요셉 (마리아의 남편)","율법을 지키면서도 조용하고 책임감 있게 가정을 지킴"],
+  ["ISFJ","용감한 수호자","룻","시어머니 나오미를 끝까지 봉양한 헌신적이고 성실한 성품"],
+  ["ESTJ","엄격한 관리자","모세","수백만 이스라엘 백성을 율법과 조직으로 이끈 지도력"],
+  ["ESFJ","사교적인 외교관","마르다","손님 대접과 실무적인 섬김에 최선을 다하는 따뜻한 호스트"],
+  ["ISTP","만능 재주꾼","브살렐","성막의 정교한 기구들을 빚어낸 뛰어난 손재주와 기술력"],
+  ["ISFP","호기심 많은 예술가","마리아 (마르다의 동생)","상황보다 진심과 감정에 충실하여 옥합을 깨뜨린 순수함"],
+  ["ESTP","모험을 즐기는 사업가","삼손","즉흥적이고 대담한 행동력, 넘치는 에너지"],
+  ["ESFP","자유로운 영혼의 연예인","베드로","감정에 솔직하고 행동이 앞서며 분위기 메이커 역할을 함"]
 ];
 const MBTI_GROUPS = [
   ["분석가형","NT · 직관/사고",NT], ["외교관형","NF · 직관/감정",NF],
@@ -578,6 +582,91 @@ function dropSvg(kind){
     + face + blush(15, 49, 52) + sparkle + `</svg>`;
 }
 
+// 성경 인물 삽화(직접 그린 고정 그림). MBTI로 골라 얼굴 사진 대신 씁니다.
+// bg 배경, robe 옷, sash 띠, hair [모양, 색], beard [길이, 색], hat [종류, 색], eyes 눈, skin 피부, prop 소품
+const BIBLE_ART = {
+  INTJ:{bg:"#E9DEF8", robe:"#7B5A45", sash:"#C98F4E", hair:["bald","#5A4334"], beard:["long","#5A4334"], prop:"scroll"},
+  INTP:{bg:"#E9DEF8", robe:"#6D4A9E", sash:"#FFC93C", hair:["short","#3B2A22"], beard:["short","#3B2A22"], hat:["crown"], eyes:"happy", prop:"book"},
+  ENTJ:{bg:"#E9DEF8", robe:"#4E6E8E", sash:"#D8A25C", hair:["short","#2F2420"], beard:["short","#2F2420"], hat:["band","#C0463F"], prop:"wall"},
+  ENTP:{bg:"#E9DEF8", robe:"#3E8C8C", sash:"#F2E3BC", hair:["curly","#4A2F22"], eyes:"wink", prop:"bubble"},
+  INFJ:{bg:"#DDF1E4", robe:"#6F7B86", sash:"#4F5A64", hair:["short","#6B5A4C"], beard:["long","#8A7868"], hat:["veil","#54606E"], eyes:"sad", prop:"tear"},
+  INFP:{bg:"#DDF1E4", robe:"#F4F0E4", sash:"#D96C6C", hair:["wavy","#8A5A34"], eyes:"happy", prop:"heart"},
+  ENFJ:{bg:"#DDF1E4", robe:"#5E9A5A", sash:"#F2D27A", hair:["short","#5B3A26"], beard:["short","#5B3A26"], eyes:"happy", prop:"olive"},
+  ENFP:{bg:"#DDF1E4", robe:"#C25B4E", sash:"#FFD36B", hair:["curly","#B4532A"], hat:["crown"], eyes:"happy", prop:"harp"},
+  ISTJ:{bg:"#DCEBFB", robe:"#A0764E", sash:"#6E4E32", hair:["short","#4A3426"], beard:["short","#4A3426"], hat:["veil","#D9C7A2"], prop:"hammer"},
+  ISFJ:{bg:"#DCEBFB", robe:"#C9785A", sash:"#F3DDB0", hair:["long","#4A2F22"], hat:["veil","#E9A06B"], eyes:"happy", girl:true, prop:"barley"},
+  ESTJ:{bg:"#DCEBFB", robe:"#9C4A3C", sash:"#3F6FA8", hair:["long","#E8E6E0"], beard:["long","#F4F2EC"], brow:"#CFCBC0", prop:"tablets"},
+  ESFJ:{bg:"#DCEBFB", robe:"#7A9A62", sash:"#FFF3DC", hair:["long","#5A3A28"], hat:["veil","#F4E3C1"], girl:true, prop:"bread"},
+  ISTP:{bg:"#FCEFC9", robe:"#55706A", sash:"#C98F4E", hair:["short","#2F2420"], hat:["band","#E0A93B"], prop:"lamp"},
+  ISFP:{bg:"#FCEFC9", robe:"#D87C98", sash:"#FBE3EA", hair:["long","#3B2A22"], eyes:"happy", girl:true, prop:"jar"},
+  ESTP:{bg:"#FCEFC9", robe:"#8C6239", sash:"#D9A441", hair:["mane","#3B261B"], brow:"#2A1B12", prop:"pillar"},
+  ESFP:{bg:"#FCEFC9", robe:"#3F77A8", sash:"#E8C27A", hair:["curly","#6B4A32"], beard:["short","#6B4A32"], prop:"fish"}
+};
+
+const shape = (d, fill, extra) => `<path d="${d}" fill="${fill}"${extra || ""}/>`;
+const ring = (x, y, r, fill) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
+const PROPS = {
+  scroll: () => `<g transform="rotate(-18 76 76)"><rect x="64" y="68" width="24" height="16" fill="#FFF3D2"/><rect x="61" y="66" width="5" height="20" rx="2.500" fill="#C9975B"/><rect x="86" y="66" width="5" height="20" rx="2.500" fill="#C9975B"/>${stroke("M69 73h13M69 78h10", "#A88B63", 1.6)}</g>`,
+  book: () => shape("M60 70q8-5 15 0q8-5 15 0v17q-8-4-15 0q-8-4-15 0z", "#FFF8E6") + stroke("M75 70v17M60 70v17q8-4 15 0q8-4 15 0V70", "#8C5A2E", 2),
+  wall: () => [[62,78],[76,78],[69,70],[55,86],[69,86],[83,86]].map(([x,y]) => `<rect x="${x}" y="${y}" width="13" height="7" rx="1" fill="#D08B5B" stroke="#8E5533" stroke-width="1"/>`).join(""),
+  bubble: () => shape("M66 8h22q6 0 6 6v10q0 6-6 6h-12l-8 7 2-7h-4q-6 0-6-6V14q0-6 6-6z", "#fff") + stroke("M70 19h.1M77 19h.1M84 19h.1", "#3E8C8C", 4),
+  tear: () => shape("M38 52q5 8 0 10q-5-2 0-10z", "#6FB7F0"),
+  heart: () => shape("M76 89C62 80 62 68 70 68q4 0 6 4q2-4 6-4c8 0 8 12-6 21z", "#FF6F7D"),
+  olive: () => stroke("M62 90Q74 82 86 66", "#6E8B3D", 2.4) + [[68,81,-50],[76,82,30],[76,73,-50],[84,74,30],[85,64,-40]].map(([x,y,r]) => `<ellipse cx="${x}" cy="${y}" rx="6" ry="3" transform="rotate(${r} ${x} ${y})" fill="#8FB052"/>`).join(""),
+  harp: () => stroke("M64 62v26q14 4 22-6q4-18-6-20q-6 10-16 0z", "#E0A21E", 4) + stroke("M70 66v20M75 68v18M80 66v17", "#8C6A1E", 1.2),
+  hammer: () => `<g transform="rotate(35 76 76)"><rect x="73.500" y="68" width="5" height="24" rx="2" fill="#B98552"/><rect x="65" y="62" width="22" height="10" rx="2" fill="#8D969E"/></g>`,
+  barley: () => [[-22,66],[0,76],[22,86]].map(([r]) => `<g transform="rotate(${r} 76 92)">${stroke("M76 92V68", "#B98E2F", 2)}${[68,73,78].map(y => `<ellipse cx="73" cy="${y}" rx="3" ry="4.500" transform="rotate(-25 73 ${y})" fill="#F2C24B"/><ellipse cx="79" cy="${y}" rx="3" ry="4.500" transform="rotate(25 79 ${y})" fill="#F2C24B"/>`).join("")}<ellipse cx="76" cy="63" rx="3" ry="5" fill="#F2C24B"/></g>`).join(""),
+  tablets: () => [61,77].map(x => shape(`M${x} 90V70q0-9 7.5-9t7.500 9v20z`, "#C7C3B8", ' stroke="#7F7B70" stroke-width="1.5"') + stroke(`M${x+4} 71h7M${x+4} 76h7M${x+4} 81h7`, "#7F7B70", 1.4)).join(""),
+  bread: () => `<ellipse cx="74" cy="80" rx="17" ry="10" fill="#D99A4E"/>` + stroke("M66 75l4 6M73 73l4 7M81 75l3 6", "#FBE0A8", 2.6),
+  lamp: () => stroke("M75 90V64M63 66q0 14 12 14t12-14M68 66q0 8 7 8t7-8M68 90h14", "#E0A21E", 3) + [63,68,75,82,87].map(x => shape(`M${x} 55q4 6 0 9q-4-3 0-9z`, "#FF9B3D")).join(""),
+  jar: () => shape("M71 62h10v5h-2v5q10 4 9 12q-1 9-12 9t-12-9q-1-8 9-12v-5h-2z", "#FFF6E8", ' stroke="#C9A97A" stroke-width="2"') + stroke("M68 82q8 4 16 0", "#C9A97A", 2),
+  pillar: () => `<rect x="70" y="62" width="14" height="30" fill="#D8D2C2"/><rect x="66" y="58" width="22" height="6" rx="1" fill="#BDB6A4"/><rect x="66" y="88" width="22" height="6" rx="1" fill="#BDB6A4"/>` + stroke("M74 66v20M80 66v20M70 72l6 5-4 6", "#8F887A", 1.4),
+  fish: () => `<ellipse cx="72" cy="79" rx="15" ry="9" fill="#8CCBE8"/>` + shape("M85 79l10-9v18z", "#6AB0D4") + dot(65, 77, 2.2) + stroke("M72 73q4 6 0 12", "#4F93B8", 1.6)
+};
+
+function bibleSvg(type){
+  const a = BIBLE_ART[type];
+  const [style, hairColor] = a.hair;
+  const [hat, hatColor] = a.hat || [];
+  let back = "", front = "";
+  if(style === "long") back = shape("M23 46Q21 17 50 17T77 46L81 76Q68 84 60 72H40Q32 84 19 76z", hairColor);
+  if(style === "wavy") back = shape("M23 48Q21 18 50 18T77 48Q80 64 68 70H32Q20 64 23 48z", hairColor);
+  if(style === "mane") back = [[26,30],[40,20],[60,20],[74,30],[20,45],[80,45],[18,61],[82,61],[24,76],[76,76],[30,66],[70,66],[50,24]].map(([x,y]) => ring(x, y, 12, hairColor)).join("");
+  if(style === "short") front = shape("M26 43Q25 20 50 20T74 43Q68 30 50 32Q32 30 26 43z", hairColor);
+  if(style === "curly") front = [[28,40],[30,31],[39,24],[50,22],[61,24],[70,31],[72,40]].map(([x,y]) => ring(x, y, 8, hairColor)).join("");
+  if(style === "bald") front = `<ellipse cx="27" cy="44" rx="5" ry="11" fill="${hairColor}"/><ellipse cx="73" cy="44" rx="5" ry="11" fill="${hairColor}"/><ellipse cx="42" cy="28" rx="6" ry="3" fill="#fff" opacity=".6"/>`;
+  if(["long","wavy","mane"].includes(style)) front = shape("M26 46Q23 22 50 22T74 46Q67 31 50 27Q33 31 26 46z", hairColor);
+
+  let beard = "";
+  if(a.beard){
+    const [size, color] = a.beard;
+    beard = shape(size === "long" ? "M28 50Q27 76 50 89Q73 76 72 50Q62 62 50 58Q38 62 28 50z" : "M29 52Q31 72 50 74Q69 72 71 52Q62 63 50 59Q38 63 29 52z", color)
+      + shape("M39 58q6-5 11 0q5-5 11 0q-5 4-11 1q-6 3-11-1z", color, ' stroke="#00000022" stroke-width="1"');
+  }
+  const eyes = {
+    happy: stroke("M36 48q5-6 10 0M54 48q5-6 10 0", INK, 2.8),
+    wink: dot(41, 47, 3.4) + stroke("M54 47q5-4 10 0", INK, 2.8),
+    sad: dot(41, 48, 3) + dot(59, 48, 3) + stroke("M36 42l9-3M64 42l-9-3", "#5C4A3C", 2)
+  }[a.eyes] || dot(41, 47, 3.4) + dot(59, 47, 3.4);
+  const brow = a.brow ? stroke("M35 40q6-3 11 0M54 40q5-3 11 0", a.brow, 3.2) : "";
+  const lashes = a.girl ? stroke("M37 45l-3-2M63 45l3-2", INK, 1.8) : "";
+
+  let hats = "";
+  if(hat === "crown") hats = shape("M33 27L30 8l11 9 9-13 9 13 11-9-3 19z", "#FFC93C", ' stroke="#D99A1E" stroke-width="2" stroke-linejoin="round"') + ring(50, 20, 3.2, "#E85C5C");
+  if(hat === "band") hats = stroke("M27 36Q50 26 73 36", hatColor, 6);
+  if(hat === "veil") hats = shape("M21 56Q15 14 50 14T79 56L85 82Q73 86 68 72Q76 56 72 43Q66 27 50 27T28 43Q24 56 32 72Q27 86 15 82z", hatColor) + stroke("M28 34Q50 20 72 34", "#00000026", 3);
+
+  // 가장자리에서 잘리는 소품은 안쪽으로 옮깁니다.
+  const shift = {bubble:"translate(-8 7)", fish:"translate(-6 -1)", pillar:"translate(-5 -5)"}[a.prop] || "";
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${ring(50, 50, 50, a.bg)}${back}`
+    + shape("M16 100Q19 71 50 69Q81 71 84 100z", a.robe) + stroke("M28 80L66 100", a.sash, 8) + stroke("M41 70l9 11 9-11", a.sash, 3.5)
+    + ring(26, 48, 4.5, "#F1C194") + ring(74, 48, 4.5, "#F1C194") + ring(50, 46, 24, "#F8D0A8")
+    + beard + front + brow + eyes + lashes + blush(35, 65, 55)
+    + shape("M44 62q6 7 12 0z", "#A8433F") + hats + `<g transform="${shift}">${PROPS[a.prop]()}</g></svg>`;
+}
+// DB 값은 목록에 있는 유형일 때만 그림을 고르는 데 씁니다.
+const hasBible = type => Object.prototype.hasOwnProperty.call(BIBLE_ART, type);
+
 // 개인 아바타: 이름으로 색·귀·눈·입을 정해서, 같은 사람은 늘 같은 얼굴입니다.
 const SKINS = ["#FFC9C2","#FFDCA8","#FFF0A6","#CDEBB0","#BDE7E4","#C9DBFF","#DECCF7","#FFCDE4"];
 const EARS = [
@@ -618,11 +707,12 @@ function avatarSvg(name){
   return `<svg viewBox="0 0 48 48" aria-hidden="true">${head}${eye()}${blush(12.500, 35.500, 32.500)}${mouth()}</svg>`;
 }
 
-function mate(p){
+function mate(p, plain){
   const name = String(p.data.name || "(이름 없음)");
   const btn = el("button", "mate");
   btn.type = "button";
-  btn.innerHTML = avatarSvg(name);
+  const type = String(p.data.mbti || "");
+  btn.innerHTML = !plain && hasBible(type) ? bibleSvg(type) : avatarSvg(name);
   btn.appendChild(el("span", "", name));
   btn.onclick = ()=>{ shown = {type: p.type, key: p.key}; showProfile(p.data); };
   return btn;
@@ -640,18 +730,18 @@ function groupCard({title, nick, colors, people, mascot, animal, extra}){
   card.appendChild(el("span", "group-count", people.length + "명"));
   if(people.length){
     const list = el("div", "members");
-    list.append(...people.map(mate));
+    list.append(...people.map(p => mate(p)));
     card.appendChild(list);
   } else card.appendChild(el("div", "waiting", "첫 번째 멤버를 기다려요 💤"));
   return card;
 }
 
 // 결맹 카드: 유형 · 성경 인물 · 해당하는 사람. 비어 있는 유형은 작게 보여 줍니다.
-function typeCard([type, keyword, animal, hero, reason], colors, people){
+function typeCard([type, keyword, hero, reason], colors, people){
   const card = el("section", "group wide type" + (people.length ? "" : " vacant"));
   ["--c","--soft","--line-c"].forEach((prop, i)=> card.style.setProperty(prop, colors[i]));
-  const art = el("div", "mascot animal", animal);
-  art.setAttribute("aria-hidden", "true");
+  const art = el("div", "portrait");
+  art.innerHTML = bibleSvg(type);
   const name = el("div", "type-name");
   name.append(el("div", "group-title", type + " 결맹"), el("div", "group-nick", keyword));
   const head = el("div", "type-head");
@@ -662,7 +752,7 @@ function typeCard([type, keyword, animal, hero, reason], colors, people){
   card.append(head, story);
   if(people.length){
     const list = el("div", "members");
-    list.append(...people.map(mate));
+    list.append(...people.map(p => mate(p, true)));
     card.appendChild(list);
   }
   return card;
@@ -707,7 +797,7 @@ function renderGroups(){
   if(noMbti.length) mbti.push(groupCard({title: "결맹 미정", nick: "나는 어떤 성경 인물일까?", colors: REST_COLORS, people: noMbti, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "MBTI를 적으면 해당 결맹으로 들어갑니다."));
   $("view-mbti").replaceChildren(
-    meaning("결맹", "성격의 ‘결’이 같은 사람들의 맹세(盟). MBTI가 같은 우리!", "🦊🐬🐨🐼"),
+    meaning("결맹", "성격의 ‘결’이 같은 사람들의 맹세(盟). MBTI가 같은 우리!", ["INTJ","ENFP","ISFJ","ESFP"].map(bibleSvg).join("")),
     ...mbti);
 
   // 띠는 생일로 계산합니다. 사람이 있는 띠만 보여 줍니다.
