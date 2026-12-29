@@ -113,6 +113,21 @@
   .meaning b{display:block; margin-bottom:2px; font:400 22px 'Jua','Noto Sans KR',sans-serif; color:var(--sage-dark);}
   .parade{display:block; margin-bottom:6px; font-size:19px; letter-spacing:1px;}
   .parade svg{width:30px; height:34px; margin:0 3px; overflow:visible;}
+  .category{grid-column:1 / -1; display:flex; flex-wrap:wrap; align-items:baseline; gap:2px 8px; margin:8px 2px -4px; font:400 19px 'Jua','Noto Sans KR',sans-serif; color:var(--c);}
+  .category small{font:700 11.5px 'Noto Sans KR',sans-serif; color:var(--muted);}
+  .group.type{align-items:stretch; padding:14px;}
+  .type-head{display:flex; align-items:center; gap:12px;}
+  .type-head .mascot.animal{flex:none; width:56px; height:56px; margin:0; font-size:32px;}
+  .type-name{flex:1; min-width:0;}
+  .type-head .group-title{margin:0; text-align:left;}
+  .type-head .group-nick{text-align:left;}
+  .type-head .group-count{flex:none; margin:0;}
+  .hero{margin-top:10px; padding:9px 12px; border:1.5px solid var(--line-c); border-radius:16px; background:#fff; font-size:13px; line-height:1.6; word-break:keep-all; overflow-wrap:anywhere;}
+  .hero b{margin-right:6px; font:400 16px 'Jua','Noto Sans KR',sans-serif; color:var(--c);}
+  .type .members{justify-content:flex-start; margin-top:12px;}
+  .type.vacant{padding:12px; box-shadow:none; background:#fff;}
+  .type.vacant .mascot.animal{width:44px; height:44px; font-size:24px; animation:none;}
+  .type.vacant .hero{margin-top:8px; border:0; padding:0 2px; color:var(--muted);}
   @keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);} }
   @media (prefers-reduced-motion:reduce){ .mascot{animation:none;} .mate svg{transition:none;} }
   .head-foot{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 12px; margin-top:4px;}
@@ -450,7 +465,8 @@ function showProfile(data){
   if(type === "학생") section("학교", [["학교", get("school")], ["학년", get("grade")]]);
   else if(type === "직장인") section("직장", [["직장", get("company")], ["직업", get("job")]]);
   else section("섬김", [["직분", get("role")]]);
-  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti")], ["찬양", get("praise")], ["음식", get("food")]]);
+  const bible = MBTIS.find(m => m[0] === get("mbti"));
+  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti"), bible && `${bible[1]} · 성경 인물 ${bible[3]}`], ["찬양", get("praise")], ["음식", get("food")]]);
   if(get("verse")){
     const verse = el("div", "p-verse");
     verse.append(el("small", "", "좋아하는 성경구절"), get("verse"));
@@ -496,11 +512,28 @@ const BLOODS = [
 ];
 const NT = ["#8A63B8","#F3ECFC","#D9C8F0"], NF = ["#4F9466","#E9F7EE","#BFE3CB"],
       SJ = ["#4C7FC0","#EAF3FF","#C3D9F5"], SP = ["#C58A0E","#FFF5D9","#F3DDA0"];
+// [유형, 특징 키워드, 동물, 성경 인물, 성경 속 성향 및 근거] — 분석가·외교관·관리자·탐험가 순서로 4개씩
 const MBTIS = [
-  ["INTJ",...NT,"큰 그림 부엉이","🦉"], ["INTP",...NT,"호기심 문어","🐙"], ["ENTJ",...NT,"앞장서는 사자","🦁"], ["ENTP",...NT,"아이디어 여우","🦊"],
-  ["INFJ",...NF,"속 깊은 유니콘","🦄"], ["INFP",...NF,"몽글몽글 사슴","🦌"], ["ENFJ",...NF,"따뜻한 강아지","🐶"], ["ENFP",...NF,"신나는 돌고래","🐬"],
-  ["ISTJ",...SJ,"성실한 거북이","🐢"], ["ISFJ",...SJ,"다정한 코알라","🐨"], ["ESTJ",...SJ,"척척 꿀벌","🐝"], ["ESFJ",...SJ,"챙겨 주는 토끼","🐰"],
-  ["ISTP",...SP,"쿨한 고양이","🐱"], ["ISFP",...SP,"느긋한 판다","🐼"], ["ESTP",...SP,"용감한 호랑이","🐯"], ["ESFP",...SP,"흥 많은 병아리","🐥"]
+  ["INTJ","용의주도한 전략가","🦉","바울","치밀한 신학 체계 구축, 전략적인 선교 경로 설계"],
+  ["INTP","논리적인 사색가","🐙","솔로몬","지혜와 진리에 대한 끊임없는 탐구, 잠언과 전도서 저술"],
+  ["ENTJ","대담한 통솔자","🦁","느헤미야","52일 만에 예루살렘 성벽을 재건한 강력한 추진력과 조직력"],
+  ["ENTP","뜨거운 논쟁가","🦊","아볼로","뛰어난 언변과 논리로 유대인들과 공개 토론을 벌임"],
+  ["INFJ","선의의 옹호자","🦄","예레미야","민족의 아픔에 깊이 공감하며 눈물로 예언한 통찰력"],
+  ["INFP","열정적인 중재자","🦌","요한 (사도)","깊은 내면의 묵상과 ‘사랑’의 가치를 강조한 감수성"],
+  ["ENFJ","정의로운 사회운동가","🐶","바나바","‘위로의 아들’이라 불리며 바울과 마가를 세워준 격려자"],
+  ["ENFP","재기발랄한 활동가","🐬","다윗","예술적 감수성(시편), 열정적인 예배, 사람들을 끄는 매력"],
+  ["ISTJ","청렴결백한 논리주의자","🐢","요셉 (마리아의 남편)","율법을 지키면서도 조용하고 책임감 있게 가정을 지킴"],
+  ["ISFJ","용감한 수호자","🐨","룻","시어머니 나오미를 끝까지 봉양한 헌신적이고 성실한 성품"],
+  ["ESTJ","엄격한 관리자","🐝","모세","수백만 이스라엘 백성을 율법과 조직으로 이끈 지도력"],
+  ["ESFJ","사교적인 외교관","🐰","마르다","손님 대접과 실무적인 섬김에 최선을 다하는 따뜻한 호스트"],
+  ["ISTP","만능 재주꾼","🐱","브살렐","성막의 정교한 기구들을 빚어낸 뛰어난 손재주와 기술력"],
+  ["ISFP","호기심 많은 예술가","🐼","마리아 (마르다의 동생)","상황보다 진심과 감정에 충실하여 옥합을 깨뜨린 순수함"],
+  ["ESTP","모험을 즐기는 사업가","🐯","삼손","즉흥적이고 대담한 행동력, 넘치는 에너지"],
+  ["ESFP","자유로운 영혼의 연예인","🐥","베드로","감정에 솔직하고 행동이 앞서며 분위기 메이커 역할을 함"]
+];
+const MBTI_GROUPS = [
+  ["분석가형","NT · 직관/사고",NT], ["외교관형","NF · 직관/감정",NF],
+  ["관리자형","SJ · 감각/판단",SJ], ["탐험가형","SP · 감각/인식",SP]
 ];
 
 // 띠: [이름, 그림, 별명] — 쥐띠(서기 4년)부터 순서대로
@@ -613,6 +646,28 @@ function groupCard({title, nick, colors, people, mascot, animal, extra}){
   return card;
 }
 
+// 결맹 카드: 유형 · 성경 인물 · 해당하는 사람. 비어 있는 유형은 작게 보여 줍니다.
+function typeCard([type, keyword, animal, hero, reason], colors, people){
+  const card = el("section", "group wide type" + (people.length ? "" : " vacant"));
+  ["--c","--soft","--line-c"].forEach((prop, i)=> card.style.setProperty(prop, colors[i]));
+  const art = el("div", "mascot animal", animal);
+  art.setAttribute("aria-hidden", "true");
+  const name = el("div", "type-name");
+  name.append(el("div", "group-title", type + " 결맹"), el("div", "group-nick", keyword));
+  const head = el("div", "type-head");
+  head.append(art, name);
+  if(people.length) head.appendChild(el("span", "group-count", people.length + "명"));
+  const story = el("div", "hero");
+  story.append(el("b", "", "📖 " + hero), reason);
+  card.append(head, story);
+  if(people.length){
+    const list = el("div", "members");
+    list.append(...people.map(mate));
+    card.appendChild(list);
+  }
+  return card;
+}
+
 function meaning(word, text, parade){
   const box = el("p", "meaning");
   const art = el("span", "parade");
@@ -640,14 +695,16 @@ function renderGroups(){
     meaning("혈맹(血盟)", "피로 맺은 굳은 약속. 같은 혈액형끼리 뭉친 우리!", BLOODS.map(([v]) => dropSvg(v)).join("")),
     ...blood);
 
-  // MBTI는 16가지라 사람이 있는 유형만 보여 줍니다.
-  const mbti = MBTIS.map(([v, c, soft, line, nick, animal]) =>
-      ({title: v + " 결맹", nick, colors: [c, soft, line], people: pick("mbti", v), animal}))
-    .filter(g => g.people.length)
-    .map(groupCard);
-  if(!mbti.length) mbti.push(el("p", "groups-note", "아직 MBTI를 적은 사람이 없습니다."));
+  // 16가지 유형을 모두 성경 인물과 함께 보여 줍니다.
+  const mbti = [];
+  MBTI_GROUPS.forEach(([title, sub, colors], g)=>{
+    const head = el("h3", "category", title);
+    head.style.setProperty("--c", colors[0]);
+    head.appendChild(el("small", "", sub));
+    mbti.push(head, ...MBTIS.slice(g * 4, g * 4 + 4).map(m => typeCard(m, colors, pick("mbti", m[0]))));
+  });
   const noMbti = rest("mbti", MBTIS);
-  if(noMbti.length) mbti.push(groupCard({title: "결맹 미정", nick: "어떤 동물일까?", colors: REST_COLORS, people: noMbti, animal: "🥚", extra: "wide rest"}),
+  if(noMbti.length) mbti.push(groupCard({title: "결맹 미정", nick: "나는 어떤 성경 인물일까?", colors: REST_COLORS, people: noMbti, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "MBTI를 적으면 해당 결맹으로 들어갑니다."));
   $("view-mbti").replaceChildren(
     meaning("결맹", "성격의 ‘결’이 같은 사람들의 맹세(盟). MBTI가 같은 우리!", "🦊🐬🐨🐼"),
