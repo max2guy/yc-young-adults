@@ -142,11 +142,12 @@
   .pastors .label{font-size:11px; font-weight:700; color:#D9B65A;}
   .pastors button{max-width:100%; min-height:32px; padding:4px 12px; border-radius:999px; border:1px solid rgba(255,255,255,.3); background:rgba(255,255,255,.14); color:#fff; font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer; overflow-wrap:anywhere;}
   [hidden]{display:none !important;}
-  .solo .back{display:none;}
+  body .back{display:none;}
+  .from-hub body .back{display:inline-flex;}
 </style>
 <script>
-  // roster.html?solo : 돌아가기 버튼 없는 단독 주소
-  if(new URLSearchParams(location.search).has("solo")) document.documentElement.classList.add("solo");
+  // 돌아가기 버튼은 자료실에서 들어온 경우(?from=hub)에만 보입니다.
+  if(new URLSearchParams(location.search).get("from") === "hub") document.documentElement.classList.add("from-hub");
 </script>
 </head>
 <body>
