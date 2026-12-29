@@ -130,7 +130,7 @@
   .type.vacant .portrait{width:72px; height:72px;}
   .type.vacant .hero{margin-top:8px; border:0; padding:0 2px; color:var(--muted);}
   .hero .like{display:block; margin-bottom:1px; font:700 11px 'Noto Sans KR',sans-serif; color:var(--muted);}
-  .town-map{grid-column:1 / -1; padding:6px; border:2px solid #CFE3C6; border-radius:24px; background:#F3F9EE;}
+  .town-map{grid-column:1 / -1; padding:6px; border:2px solid #BFDFF2; border-radius:24px; background:#EEF8FD;}
   .town-map svg{display:block; width:100%; height:auto; font-family:'Jua','Noto Sans KR',sans-serif;}
   .town-map .spot{cursor:pointer;}
   .town-map p{margin:2px 0 4px; font-size:11px; color:var(--muted); text-align:center;}
@@ -793,10 +793,30 @@ function townMap(counts){
       : `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#A9C79B" stroke-width="2" stroke-dasharray="3 3"/>`;
     return `<g class="spot" data-town="${name}">${circle}<text x="${x}" y="${y + r + 15}" text-anchor="middle" font-size="13" fill="${n ? "#3A332E" : "#8E9A86"}">${name}</text></g>`;
   }).join("");
-  return `<svg viewBox="0 0 340 292" role="img" aria-label="연천군 읍·면별 청년 분포 약도">`
+  // 멀리 사는 청년은 바다 건너 작은 섬으로 그립니다. 지명은 고정 목록(CITY)에 있는 것만 넣습니다.
+  const cities = CITY.split("|").filter(city => counts[city]).sort((a,b) => counts[b] - counts[a]);
+  const perRow = 4, rows = Math.ceil(cities.length / perRow);
+  const height = 292 + rows * 100 + (rows ? 10 : 0);
+  const wave = (x, y) => `<path d="M${x} ${y}q5-5 10 0t10 0" fill="none" stroke="#9FCDEB" stroke-width="2.4" stroke-linecap="round"/>`;
+  const waves = [[14,24],[300,20],[10,110],[308,246],[150,278]].map(([x,y]) => wave(x, y)).join("")
+    + Array.from({length: rows}, (_, r) => wave(8, 312 + r * 100) + wave(312, 372 + r * 100)).join("");
+  const islands = cities.map((city, i) => {
+    const row = Math.floor(i / perRow), inRow = Math.min(perRow, cities.length - row * perRow);
+    const x = 170 + (i % perRow - (inRow - 1) / 2) * 80, y = 340 + row * 100 + (i % 2) * 6;
+    return `<g class="spot" data-town="${city}">`
+      + `<ellipse cx="${x}" cy="${y + 17}" rx="37" ry="13" fill="#F6E2B3" stroke="#fff" stroke-width="3"/>`
+      + `<ellipse cx="${x}" cy="${y + 11}" rx="26" ry="10" fill="#BFE0A8"/>`
+      + `<path d="M${x + 17} ${y + 12}q4-12 1-22" fill="none" stroke="#A8774A" stroke-width="3" stroke-linecap="round"/>`
+      + `<path d="M${x + 18} ${y - 10}q-10-7-15 2q9-3 15-2q-3-11-12-9q9 1 12 9q3-11 13-8q-9 0-13 8q10-3 14 5q-7-6-14-5z" fill="#6FAF5E" stroke="#6FAF5E" stroke-width="2" stroke-linejoin="round"/>`
+      + `<circle cx="${x - 7}" cy="${y}" r="13" fill="#6FA8DC" stroke="#fff" stroke-width="3"/><text x="${x - 7}" y="${y + 5}" text-anchor="middle" font-size="14" fill="#fff">${counts[city]}</text>`
+      + `<text x="${x}" y="${y + 47}" text-anchor="middle" font-size="13" fill="#3A332E">${city}</text></g>`;
+  }).join("");
+  const boat = rows ? `<g transform="translate(150 256)"><path d="M2 16h30l-6 9H8z" fill="#C98F5A"/><path d="M17 0v15H6zM19 4l9 11h-9z" fill="#fff" stroke="#9FCDEB" stroke-width="1"/></g>` : "";
+  return `<svg viewBox="0 0 340 ${height}" role="img" aria-label="연천군 읍·면과 다른 지역 청년 분포 약도">`
+    + `<rect width="340" height="${height}" rx="18" fill="#DCF0FA"/>` + waves + boat
     + `<path d="M140 12Q190 0 232 24Q300 14 322 58Q340 104 300 130Q332 182 300 216Q332 268 286 286Q234 296 232 248Q190 250 164 224Q120 236 98 222Q80 284 36 274Q2 262 14 222Q30 190 26 168Q16 120 52 92Q60 54 104 52Q112 20 140 12z" fill="#E2F0D8" stroke="#BBD8AC" stroke-width="2.5"/>`
     + river("M150 14Q120 70 132 120Q140 150 104 170Q70 196 74 224Q68 250 30 258") + river("M320 168Q268 164 240 172Q196 160 170 166Q140 176 108 172")
-    + spots + `</svg>`;
+    + spots + islands + `</svg>`;
 }
 
 function meaning(word, text, parade){
@@ -860,13 +880,13 @@ function renderGroups(){
     .sort((a,b) => (local.includes(b) - local.includes(a)) || (counts[b] - counts[a]) || a.localeCompare(b, "ko"));
   const map = el("div", "town-map");
   map.innerHTML = townMap(counts);
-  map.appendChild(el("p", "", "동그라미를 누르면 그 동네 청년을 보여 줍니다. 위치는 대략적인 약도입니다."));
+  map.appendChild(el("p", "", "동그라미나 섬을 누르면 청년을 보여 줍니다. 위치는 대략적인 약도입니다."));
   const total = towns.filter(t => t[1]).length;
   const cards = names.map((town, i)=>{
     const near = local.includes(town);
     const unsure = town === "그 밖"; // 주소에 읍·면·시 이름이 없는 경우
-    const card = groupCard({title: town, nick: `${unsure ? "읍·면을 적으면 약도에 올라가요" : near ? "우리 동네" : "멀리서도 함께"} · ${Math.round(counts[town] / total * 100)}%`,
-      colors: near ? [NF, SP][i % 2] : [SJ, NT][i % 2], people: towns.filter(t => t[1] === town).map(t => t[0]), animal: unsure ? "🧭" : near ? "🏡" : "🚌"});
+    const card = groupCard({title: town, nick: `${unsure ? "읍·면을 적으면 약도에 올라가요" : near ? "우리 동네" : "바다 건너 함께"} · ${Math.round(counts[town] / total * 100)}%`,
+      colors: near ? [NF, SP][i % 2] : [SJ, NT][i % 2], people: towns.filter(t => t[1] === town).map(t => t[0]), animal: unsure ? "🧭" : near ? "🏡" : "🏝️"});
     card.dataset.town = town;
     return card;
   });
@@ -875,7 +895,7 @@ function renderGroups(){
   if(noTown.length) cards.push(groupCard({title: "동네 미정", nick: "어느 동네에 살까?", colors: REST_COLORS, people: noTown, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "주소에 읍·면 이름을 적으면 약도에 표시됩니다."));
   $("view-town").replaceChildren(
-    meaning("동네맹", "같은 동네를 지키는 우리! 연천 곳곳의 청년 분포도.", "🏡🌳🚌🏞️"),
+    meaning("동네맹", "같은 동네를 지키는 우리! 연천 곳곳의 청년 분포도.", "🏡🌳⛵🏝️"),
     map, ...cards);
   map.querySelectorAll(".spot").forEach(spot => spot.onclick = ()=>{
     const card = cards.find(c => c.dataset && c.dataset.town === spot.dataset.town);
