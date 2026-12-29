@@ -87,7 +87,7 @@
   .p-foot{display:flex; align-items:center; gap:8px; margin-top:18px;}
   .p-foot span{margin-right:auto; font-size:12px; color:var(--muted);}
   .p-foot button{height:40px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer;}
-  .tabs{display:grid; grid-template-columns:repeat(4,1fr); gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
+  .tabs{display:grid; grid-template-columns:repeat(5,1fr); gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
   .tabs button{height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .tabs button[aria-selected="true"]{background:var(--sage-dark); color:#fff;}
   .groups{display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; align-items:stretch;}
@@ -117,7 +117,7 @@
   .category small{font:700 11.5px 'Noto Sans KR',sans-serif; color:var(--muted);}
   .group.type{align-items:stretch; padding:14px;}
   .type-head{display:flex; align-items:center; gap:12px;}
-  .portrait{flex:none; width:80px; height:80px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 3px var(--line-c);}
+  .portrait{flex:none; width:96px; height:96px; border-radius:50%; overflow:hidden; box-shadow:0 0 0 3px var(--line-c);}
   .portrait svg{display:block; width:100%; height:100%;}
   .type-name{flex:1; min-width:0;}
   .type-head .group-title{margin:0; text-align:left;}
@@ -127,8 +127,13 @@
   .hero b{margin-right:6px; font:400 16px 'Jua','Noto Sans KR',sans-serif; color:var(--c);}
   .type .members{justify-content:flex-start; margin-top:12px;}
   .type.vacant{padding:12px; box-shadow:none; background:#fff;}
-  .type.vacant .portrait{width:60px; height:60px;}
+  .type.vacant .portrait{width:72px; height:72px;}
   .type.vacant .hero{margin-top:8px; border:0; padding:0 2px; color:var(--muted);}
+  .hero .like{display:block; margin-bottom:1px; font:700 11px 'Noto Sans KR',sans-serif; color:var(--muted);}
+  .town-map{grid-column:1 / -1; padding:6px; border:2px solid #CFE3C6; border-radius:24px; background:#F3F9EE;}
+  .town-map svg{display:block; width:100%; height:auto; font-family:'Jua','Noto Sans KR',sans-serif;}
+  .town-map .spot{cursor:pointer;}
+  .town-map p{margin:2px 0 4px; font-size:11px; color:var(--muted); text-align:center;}
   @keyframes bob{ 0%,100%{transform:translateY(0);} 50%{transform:translateY(-5px);} }
   @media (prefers-reduced-motion:reduce){ .mascot{animation:none;} .mate svg{transition:none;} }
   .head-foot{display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:8px 12px; margin-top:4px;}
@@ -172,6 +177,7 @@
       <button type="button" role="tab" data-view="blood" aria-selected="false">혈맹</button>
       <button type="button" role="tab" data-view="mbti" aria-selected="false">결맹</button>
       <button type="button" role="tab" data-view="zodiac" aria-selected="false">띠맹</button>
+      <button type="button" role="tab" data-view="town" aria-selected="false">동네맹</button>
     </nav>
 
     <div class="grid" id="view-list">
@@ -196,6 +202,7 @@
     <div class="groups" id="view-blood" hidden></div>
     <div class="groups" id="view-mbti" hidden></div>
     <div class="groups" id="view-zodiac" hidden></div>
+    <div class="groups" id="view-town" hidden></div>
   </div>
 
   <div class="modal" id="profile">
@@ -467,7 +474,7 @@ function showProfile(data){
   else if(type === "직장인") section("직장", [["직장", get("company")], ["직업", get("job")]]);
   else section("섬김", [["직분", get("role")]]);
   const bible = MBTIS.find(m => m[0] === get("mbti"));
-  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti"), bible && `${bible[1]} · 성경 인물 ${bible[2]}`], ["찬양", get("praise")], ["음식", get("food")]]);
+  section("나를 소개해요", [["혈액형", get("blood")], ["MBTI", get("mbti"), bible && `${bible[1]} · 나와 비슷한 성경인물 ${bible[2]}`], ["찬양", get("praise")], ["음식", get("food")]]);
   if(get("verse")){
     const verse = el("div", "p-verse");
     verse.append(el("small", "", "좋아하는 성경구절"), get("verse"));
@@ -742,7 +749,7 @@ function typeCard([type, keyword, hero, reason], colors, people){
   head.append(art, name);
   if(people.length) head.appendChild(el("span", "group-count", people.length + "명"));
   const story = el("div", "hero");
-  story.append(el("b", "", "📖 " + hero), reason);
+  story.append(el("small", "like", "나와 비슷한 성경인물"), el("b", "", "📖 " + hero), reason);
   card.append(head, story);
   if(people.length){
     const list = el("div", "members");
@@ -750,6 +757,46 @@ function typeCard([type, keyword, hero, reason], colors, people){
     card.appendChild(list);
   }
   return card;
+}
+
+// 동네맹: 주소 글자에서 읍·면(또는 시)만 읽어 모읍니다. 주소를 외부 서비스로 보내지 않습니다.
+// [읍·면, 약도 x, y, 주소에서 찾을 말]
+const EUPMYEON = [
+  ["중면",172,42,/중면/], ["신서면",284,58,/신서면|대광리|도신리/], ["왕징면",82,82,/왕징/],
+  ["군남면",170,108,/군남|진상리|선곡리/], ["연천읍",264,134,/연천읍|차탄리|옥산리|현가리|통현리/],
+  ["백학면",66,160,/백학|두일리/], ["미산면",128,190,/미산/], ["전곡읍",214,200,/전곡|은대리/],
+  ["청산면",272,258,/청산|초성리|대전리|장탄리/], ["장남면",48,236,/장남/]
+];
+const CITY = "서울|인천|부산|대구|대전|광주|울산|세종|동두천|남양주|양주|의정부|파주|포천|고양|구리|수원|성남|용인|화성|안양|부천|김포|철원|춘천|원주|천안|청주|전주|안산|평택|하남|광명|시흥|군포|의왕|오산|이천|안성|여주|과천|가평|양평";
+const UNKNOWN_EUP = "연천(읍·면 미상)";
+function regionOf(address){
+  const text = String(address || "").trim();
+  if(!text) return "";
+  const outside = text.match(new RegExp("(" + CITY + ")(특별자치시|특별시|광역시|시|군)"))
+    || text.match(new RegExp("^(?:경기도?\\s*|강원(?:특별자치도|도)?\\s*)?(" + CITY + ")(?!리)"));
+  if(outside && !/연천군|^(?:경기도?\s*)?연천/.test(text)) return outside[1];
+  const local = EUPMYEON.find(e => e[3].test(text));
+  if(local) return local[0];
+  if(/연천/.test(text)) return UNKNOWN_EUP;
+  const anywhere = text.match(new RegExp("(" + CITY + ")(?!리)"));
+  return anywhere ? anywhere[1] : "그 밖";
+}
+
+// 약도 그림에는 고정된 지명과 숫자만 넣습니다.
+function townMap(counts){
+  const river = d => `<path d="${d}" fill="none" stroke="#A9D4F2" stroke-width="7" stroke-linecap="round" opacity=".8"/>`;
+  const spots = EUPMYEON.map(([name, x, y]) => {
+    const n = counts[name] || 0;
+    const r = n ? Math.min(30, 13 + Math.sqrt(n) * 5) : 7;
+    const circle = n
+      ? `<circle cx="${x}" cy="${y}" r="${r}" fill="#FF9F80" stroke="#fff" stroke-width="3"/><text x="${x}" y="${y + 6}" text-anchor="middle" font-size="17" fill="#fff">${n}</text>`
+      : `<circle cx="${x}" cy="${y}" r="${r}" fill="#fff" stroke="#A9C79B" stroke-width="2" stroke-dasharray="3 3"/>`;
+    return `<g class="spot" data-town="${name}">${circle}<text x="${x}" y="${y + r + 15}" text-anchor="middle" font-size="13" fill="${n ? "#3A332E" : "#8E9A86"}">${name}</text></g>`;
+  }).join("");
+  return `<svg viewBox="0 0 340 292" role="img" aria-label="연천군 읍·면별 청년 분포 약도">`
+    + `<path d="M140 12Q190 0 232 24Q300 14 322 58Q340 104 300 130Q332 182 300 216Q332 268 286 286Q234 296 232 248Q190 250 164 224Q120 236 98 222Q80 284 36 274Q2 262 14 222Q30 190 26 168Q16 120 52 92Q60 54 104 52Q112 20 140 12z" fill="#E2F0D8" stroke="#BBD8AC" stroke-width="2.5"/>`
+    + river("M150 14Q120 70 132 120Q140 150 104 170Q70 196 74 224Q68 250 30 258") + river("M320 168Q268 164 240 172Q196 160 170 166Q140 176 108 172")
+    + spots + `</svg>`;
 }
 
 function meaning(word, text, parade){
@@ -805,6 +852,36 @@ function renderGroups(){
   const noZodiac = animals.filter(a => !a[1]).map(a => a[0]);
   if(noZodiac.length) zodiac.push(groupCard({title: "띠맹 미정", nick: "알에서 기다리는 중", colors: REST_COLORS, people: noZodiac, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "생일을 적으면 해당 띠맹으로 들어갑니다."));
+  const towns = all.map(p => [p, regionOf(p.data.address)]);
+  const counts = {};
+  towns.forEach(([, town]) => counts[town] = (counts[town] || 0) + 1);
+  const local = EUPMYEON.map(e => e[0]).concat(UNKNOWN_EUP);
+  const names = [...new Set(towns.map(t => t[1]).filter(Boolean))]
+    .sort((a,b) => (local.includes(b) - local.includes(a)) || (counts[b] - counts[a]) || a.localeCompare(b, "ko"));
+  const map = el("div", "town-map");
+  map.innerHTML = townMap(counts);
+  map.appendChild(el("p", "", "동그라미를 누르면 그 동네 청년을 보여 줍니다. 위치는 대략적인 약도입니다."));
+  const total = towns.filter(t => t[1]).length;
+  const cards = names.map((town, i)=>{
+    const near = local.includes(town);
+    const unsure = town === "그 밖"; // 주소에 읍·면·시 이름이 없는 경우
+    const card = groupCard({title: town, nick: `${unsure ? "읍·면을 적으면 약도에 올라가요" : near ? "우리 동네" : "멀리서도 함께"} · ${Math.round(counts[town] / total * 100)}%`,
+      colors: near ? [NF, SP][i % 2] : [SJ, NT][i % 2], people: towns.filter(t => t[1] === town).map(t => t[0]), animal: unsure ? "🧭" : near ? "🏡" : "🚌"});
+    card.dataset.town = town;
+    return card;
+  });
+  if(!cards.length) cards.push(el("p", "groups-note", "아직 주소를 적은 사람이 없습니다."));
+  const noTown = towns.filter(t => !t[1]).map(t => t[0]);
+  if(noTown.length) cards.push(groupCard({title: "동네 미정", nick: "어느 동네에 살까?", colors: REST_COLORS, people: noTown, animal: "🥚", extra: "wide rest"}),
+    el("p", "groups-note", "주소에 읍·면 이름을 적으면 약도에 표시됩니다."));
+  $("view-town").replaceChildren(
+    meaning("동네맹", "같은 동네를 지키는 우리! 연천 곳곳의 청년 분포도.", "🏡🌳🚌🏞️"),
+    map, ...cards);
+  map.querySelectorAll(".spot").forEach(spot => spot.onclick = ()=>{
+    const card = cards.find(c => c.dataset && c.dataset.town === spot.dataset.town);
+    if(card) card.scrollIntoView({behavior:"smooth", block:"center"});
+  });
+
   $("view-zodiac").replaceChildren(
     meaning("띠맹", "같은 띠를 두르고 뭉친 우리! 열두 동물 친구들의 맹세.", "🐭🐮🐯🐰🐲🐍🐴🐑🐵🐔🐶🐷"),
     ...zodiac);

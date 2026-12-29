@@ -32,6 +32,7 @@
 - 모아 보기 디자인(귀여운 스타일): 혈맹=방울 마스코트 `dropSvg`, 결맹·띠맹=동물 이모지, 개인 아바타는 이름 해시로 생성 `avatarSvg`(성별 중립 유지). **띠맹** 탭은 생일에서 `zodiacOf`로 계산(음력 설 기준, 생일은 양력으로 간주). 그림 문자열은 코드 고정값만 `innerHTML`에 넣고 DB 값은 `textContent`
 - 결맹 탭: 사용자가 준 "MBTI별 성경 인물" 표를 `MBTIS`(유형·키워드·동물·인물·근거)에 그대로 사용, 4개 분류(`MBTI_GROUPS`)로 16유형 모두 표시(빈 유형은 작게). 프로필 MBTI 줄에도 닮은 인물 표시. 문구 수정은 사용자 확인 후
 - 성경 인물 삽화: 직접 그린 SVG `bibleSvg(type)`(설정 `BIBLE_ART`, 소품 `PROPS`). **결맹 카드에만** 사용. 사람 얼굴(프로필·모아 보기)에는 넣지 않음(사용자 확정 2026-12-29), 사람은 동글 아바타/이니셜
+- 동네맹 탭(분포도): `regionOf(address)`가 주소 글자에서 읍·면(연천) 또는 시 이름만 읽음. `townMap()`은 직접 그린 연천 약도(외부 지도·지오코딩에 주소를 보내지 않음, 핀 없이 읍·면 인원수만). 지명 추가는 `EUPMYEON`·`CITY`. 결맹 카드 근거 위에 "나와 비슷한 성경인물" 표시
 - `join.html` — 카톡으로 보내는 본인 정보 입력 페이지. 보낸 항목의 `{type,key,record}`를 localStorage `ycRosterEntry`에 저장해 본인이 다시 고칠 수 있음(자기 항목만 읽고 씀, 명단을 잠그면 저장된 사본으로 채움). 화면 순서는 안내 → 개인정보 동의 → 입력 → 완료, 동의 일시는 `agreedAt`. 혈액형(`blood`)·MBTI(`mbti`)·학생부 학년(`grade`)·성경구절(`verse`)·찬양(`praise`)·음식(`food`) 포함. 항목은 `roster.html`의 `TYPES`와 맞출 것
 - `2026-summer-retreat-survey.html`, `2026-homecoming-survey.html` — 설문 + `#admin` 결과 화면
 - `*-plan*.pdf` + `pdf-viewer.html` — 계획서
