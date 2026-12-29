@@ -151,7 +151,9 @@
   .dex-types{display:flex; flex-wrap:wrap; gap:4px; margin-top:6px;}
   .dex-types span{padding:1px 9px; border-radius:999px; background:rgba(255,255,255,.14); font-size:12px;}
   .stats{margin-top:12px;}
-  .stat{display:grid; grid-template-columns:58px 1fr 54px; align-items:center; gap:8px; margin-top:6px; font-size:14px;}
+  .stat{display:grid; grid-template-columns:1fr auto; align-items:baseline; gap:3px 8px; margin-top:9px; font-size:14px;}
+  .stat small{margin-left:7px; font:400 11px 'Noto Sans KR',sans-serif; color:#A9B8CE;}
+  .stat .bar{grid-column:1 / -1;}
   .bar{height:11px; border-radius:999px; overflow:hidden; background:rgba(255,255,255,.14);}
   .bar i{display:block; height:100%; border-radius:999px; background:var(--c); animation:grow .9s ease-out;}
   .stat b{text-align:right; font-weight:400; font-variant-numeric:tabular-nums;}
@@ -448,12 +450,12 @@ function dexStats(data){
   const verse = String(data.verse || "");
   // "5:28", "5장 28절" → 528 / "23편" → 23
   const ref = /(\d+)\s*(?:[:：]|장|편)\s*(\d+)?/.exec(verse) || /(\d+)(?!\d|\s*서)/.exec(verse);
-  return [ // [이름, 값, 막대의 최댓값, 색]
-    ["체력", birth ? +birth[1] : null, 2100, "#FF7D7D"],
-    ["공격력", full ? +phone[2] : null, 9999, "#FFA94D"],
-    ["민첩성", full ? +phone[1] : null, 9999, "#6FD6A0"],
-    ["방어력", birth ? +birth[2] * 100 + +birth[3] : null, 1231, "#6FB7F0"],
-    ["거룩력", ref ? +(ref[1] + (ref[2] || "")) : null, 1500, "#FFD95A"]
+  return [ // [이름, 값, 막대의 최댓값, 색, 정해지는 기준]
+    ["체력", birth ? +birth[1] : null, 2100, "#FF7D7D", "태어난 해"],
+    ["공격력", full ? +phone[2] : null, 9999, "#FFA94D", "전화번호 뒷 4자리"],
+    ["민첩성", full ? +phone[1] : null, 9999, "#6FD6A0", "전화번호 가운데 4자리"],
+    ["방어력", birth ? +birth[2] * 100 + +birth[3] : null, 1231, "#6FB7F0", "생일 월일 (5월 30일 → 530)"],
+    ["거룩력", ref ? +(ref[1] + (ref[2] || "")) : null, 1500, "#FFD95A", "좋아하는 성경구절 (5:28 → 528)"]
   ];
 }
 // 필살기: MBTI에 해당하는 성경 인물의 대표 장면
@@ -487,13 +489,15 @@ function dexCard(type, key, data){
   top.append(art, id);
 
   const stats = el("div", "stats");
-  dexStats(data).forEach(([label, value, max, color])=>{
+  dexStats(data).forEach(([label, value, max, color, rule])=>{
     const row = el("div", "stat");
     const bar = el("span", "bar"), fill = el("i");
     fill.style.width = value === null ? "0" : Math.max(4, Math.min(100, value / max * 100)) + "%";
     fill.style.setProperty("--c", color);
     bar.appendChild(fill);
-    row.append(el("span", "", label), bar, el("b", "", value === null ? "??" : String(value)));
+    const title = el("span", "", label);
+    title.appendChild(el("small", "", rule));
+    row.append(title, el("b", "", value === null ? "??" : String(value)), bar);
     stats.appendChild(row);
   });
   card.append(top, stats);
