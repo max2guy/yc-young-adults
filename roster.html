@@ -165,6 +165,10 @@
   .move.special em{color:#FFD97A;}
   @keyframes grow{ from{width:0;} }
   @media (prefers-reduced-motion:reduce){ .dex-art svg, .bar i{animation:none;} }
+  .sheet.dex-only{background:transparent; padding:12px 12px calc(12px + env(safe-area-inset-bottom));}
+  .sheet.dex-only .dex{margin-top:0;}
+  .sheet.dex-only .p-close{top:22px; right:22px;}
+  .sheet.dex-only .dex-id{padding-right:34px;}
   [hidden]{display:none !important;}
   body .back{display:none;}
   .from-hub body .back{display:inline-flex;}
@@ -522,6 +526,7 @@ function showProfile(data){
   const get = f => String(data[f] || "").trim();
   const name = get("name") || "(이름 없음)";
   const sheet = $("sheet");
+  sheet.classList.toggle("dex-only", !!shown.dex);
 
   const head = el("div", "p-head");
   const close = el("button", "p-close", "×");
@@ -530,6 +535,10 @@ function showProfile(data){
   close.onclick = closeProfile;
   const title = el("h2", "p-name", name);
   title.id = "p-name";
+  if(shown.dex){ // 출몰지역: 도감 카드만
+    openSheet(close, dexCard(type, key, data));
+    return;
+  }
   head.append(close, el("div", "p-avatar", [...name].slice(-2).join("")), title);
   const belong = ({"학생":["school","grade"], "직장인":["company","job"], "교역자":["role"]})[type].map(get).filter(Boolean).join(" · ");
   if(belong) head.appendChild(el("p", "p-sub", belong));
@@ -569,7 +578,6 @@ function showProfile(data){
       body.appendChild(row);
     });
   };
-  body.appendChild(dexCard(type, key, data));
   const b = birthText(get("birthday"));
   section("연락처", [["전화", phone], ["생일", b ? b.main : get("birthday"), b && b.sub], ["주소", get("address")]]);
   if(type === "학생") section("학교", [["학교", get("school")], ["학년", get("grade")]]);
@@ -595,8 +603,13 @@ function showProfile(data){
   foot.append(editBtn, delBtn);
   body.appendChild(foot);
 
+  openSheet(head, body);
+}
+
+function openSheet(...nodes){
+  const sheet = $("sheet");
   const scroll = $("profile").classList.contains("open") ? sheet.scrollTop : 0;
-  sheet.replaceChildren(head, body);
+  sheet.replaceChildren(...nodes);
   $("profile").classList.add("open");
   document.body.style.overflow = "hidden";
   sheet.scrollTop = scroll;
@@ -811,17 +824,17 @@ function avatarSvg(name){
   return `<svg viewBox="0 0 48 48" aria-hidden="true">${head}${eye()}${blush(12.500, 35.500, 32.500)}${mouth()}</svg>`;
 }
 
-function mate(p){
+function mate(p, dex){
   const name = String(p.data.name || "(이름 없음)");
   const btn = el("button", "mate");
   btn.type = "button";
   btn.innerHTML = avatarSvg(name);
   btn.appendChild(el("span", "", name));
-  btn.onclick = ()=>{ shown = {type: p.type, key: p.key}; showProfile(p.data); };
+  btn.onclick = ()=>{ shown = {type: p.type, key: p.key, dex}; showProfile(p.data); };
   return btn;
 }
 
-function groupCard({title, nick, colors, people, mascot, animal, extra}){
+function groupCard({title, nick, colors, people, mascot, animal, extra, dex}){
   const card = el("section", "group" + (extra ? " " + extra : ""));
   ["--c","--soft","--line-c"].forEach((prop, i)=> card.style.setProperty(prop, colors[i]));
   const art = el("div", animal ? "mascot animal" : "mascot");
@@ -833,7 +846,7 @@ function groupCard({title, nick, colors, people, mascot, animal, extra}){
   card.appendChild(el("span", "group-count", people.length + "명"));
   if(people.length){
     const list = el("div", "members");
-    list.append(...people.map(p => mate(p)));
+    list.append(...people.map(p => mate(p, dex)));
     card.appendChild(list);
   } else card.appendChild(el("div", "waiting", "첫 번째 멤버를 기다려요 💤"));
   return card;
@@ -1043,19 +1056,19 @@ function renderGroups(){
     .sort((a,b) => (local.includes(b) - local.includes(a)) || (counts[b] - counts[a]) || a.localeCompare(b, "ko"));
   const map = el("div", "town-map");
   map.innerHTML = townMap(counts);
-  map.appendChild(el("p", "", "동그라미나 섬을 누르면 청년을 보여 줍니다. 위치는 대략적인 약도입니다."));
+  map.appendChild(el("p", "", "지역을 누르고 친구를 만나면 도감 카드가 나와요. 위치는 대략적인 약도입니다."));
   const total = towns.filter(t => t[1]).length;
   const cards = names.map((town, i)=>{
     const near = local.includes(town);
     const unsure = town === "그 밖"; // 주소에 읍·면·시 이름이 없는 경우
     const card = groupCard({title: town, nick: `${unsure ? "읍·면을 적으면 약도에 올라가요" : near ? "자주 출몰" : "바다 건너 출몰"} · ${Math.round(counts[town] / total * 100)}%`,
-      colors: near ? [NF, SP][i % 2] : [SJ, NT][i % 2], people: towns.filter(t => t[1] === town).map(t => t[0]), animal: unsure ? "🧭" : near ? "🏡" : "🏝️"});
+      colors: near ? [NF, SP][i % 2] : [SJ, NT][i % 2], dex: true, people: towns.filter(t => t[1] === town).map(t => t[0]), animal: unsure ? "🧭" : near ? "🏡" : "🏝️"});
     card.dataset.town = town;
     return card;
   });
   if(!cards.length) cards.push(el("p", "groups-note", "아직 주소를 적은 사람이 없습니다."));
   const noTown = towns.filter(t => !t[1]).map(t => t[0]);
-  if(noTown.length) cards.push(groupCard({title: "출몰지역 미상", nick: "어디서 나타날까?", colors: REST_COLORS, people: noTown, animal: "🥚", extra: "wide rest"}),
+  if(noTown.length) cards.push(groupCard({title: "출몰지역 미상", nick: "어디서 나타날까?", dex: true, colors: REST_COLORS, people: noTown, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "주소에 읍·면 이름을 적으면 약도에 표시됩니다."));
   $("view-town").replaceChildren(
     meaning("출몰지역", "우리 청년들이 자주 나타나는 곳! 연천 곳곳의 분포도.", "🏡🌳⛵🏝️"),
