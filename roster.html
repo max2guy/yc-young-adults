@@ -176,6 +176,22 @@
   #mode-normal[aria-pressed="true"]{border-color:var(--sage-dark); background:var(--sage-dark); color:#fff;}
   #mode-fun{border:3px solid transparent; background:linear-gradient(90deg,#FF9F80,#FFCB52 45%,#86B7F2) border-box; color:#fff; font:400 17px 'Jua','Noto Sans KR',sans-serif; text-shadow:0 1px 2px rgba(0,0,0,.28); opacity:.75;}
   #mode-fun[aria-pressed="true"]{opacity:1; border-color:#3A332E;}
+  .p-avatar{overflow:hidden;}
+  .p-avatar img{display:block; width:100%; height:100%; object-fit:cover;}
+  .p-avatar:has(img){width:112px; height:112px;}
+  .p-photo{display:flex; justify-content:center; gap:8px; margin-top:10px;}
+  .p-photo button{height:32px; padding:0 14px; border:1px solid rgba(255,255,255,.35); border-radius:999px; background:rgba(255,255,255,.12); color:#fff; font:700 12.5px 'Noto Sans KR',sans-serif; cursor:pointer;}
+  #crop{z-index:30;}
+  .crop-box{max-width:340px;}
+  .crop-box h2{margin:0 0 12px; font-size:17px; text-align:center;}
+  .crop-frame{position:relative; width:260px; max-width:100%; aspect-ratio:1; margin:0 auto; overflow:hidden; border-radius:16px;}
+  .crop-frame canvas{display:block; width:100%; height:100%; touch-action:none; cursor:grab;}
+  .crop-frame::after{content:""; position:absolute; inset:0; border-radius:50%; box-shadow:0 0 0 200px rgba(46,51,44,.55); border:2px solid #fff; pointer-events:none;}
+  .crop-help{margin:8px 0 0; font-size:12px; color:var(--muted); text-align:center;}
+  .crop-zoom{display:flex; align-items:center; gap:10px; margin-top:6px; font-size:12px; color:var(--muted);}
+  .box .crop-zoom input{flex:1; min-width:0; height:32px; padding:0; border:0; accent-color:var(--sage-dark);}
+  .crop-note{margin:10px 0 0; padding:10px 12px; border-radius:12px; background:#F6F3EA; font-size:12px; line-height:1.6; word-break:keep-all;}
+  .crop-box .box-actions button[type="submit"]{background:var(--sage-dark); border-color:var(--sage-dark); color:#fff;}
   [hidden]{display:none !important;}
   body .back{display:none;}
   .from-hub body .back{display:inline-flex;}
@@ -247,6 +263,22 @@
   <div class="modal" id="profile">
     <div class="backdrop" id="profile-backdrop"></div>
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="p-name"></div>
+  </div>
+
+  <input type="file" id="photo-file" accept="image/*" hidden>
+  <div class="modal" id="crop">
+    <div class="backdrop" id="crop-backdrop"></div>
+    <div class="box crop-box" role="dialog" aria-modal="true" aria-labelledby="crop-title">
+      <h2 id="crop-title">사진 맞추기</h2>
+      <div class="crop-frame"><canvas id="crop-canvas" width="320" height="320"></canvas></div>
+      <p class="crop-help">사진을 끌어서 위치를 맞추세요.</p>
+      <div class="crop-zoom"><span>작게</span><input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="사진 크기"><span>크게</span></div>
+      <p class="crop-note">본인 사진만 넣어 주세요. 저장하면 <b>이 링크를 아는 사람이 볼 수 있고</b>, 언제든 지울 수 있습니다. 원하지 않으면 넣지 않아도 됩니다.</p>
+      <div class="box-actions">
+        <button type="button" id="crop-cancel">취소</button>
+        <button type="submit" id="crop-save">동의하고 저장</button>
+      </div>
+    </div>
   </div>
 
   <div class="modal" id="modal">
@@ -549,13 +581,33 @@ function showProfile(data){
     openSheet(close, dexCard(type, key, data));
     return;
   }
-  head.append(close, el("div", "p-avatar", [...name].slice(-2).join("")), title);
+  const face = el("div", "p-avatar", [...name].slice(-2).join(""));
+  const photo = photoOf(key);
+  if(photo){
+    const img = el("img");
+    img.src = photo;
+    img.alt = name + " 사진";
+    face.replaceChildren(img);
+  }
+  head.append(close, face, title);
   const belong = ({"학생":["school","grade"], "직장인":["company","job"], "교역자":["role"]})[type].map(get).filter(Boolean).join(" · ");
   if(belong) head.appendChild(el("p", "p-sub", belong));
   const badges = el("div", "p-badges");
   badges.appendChild(el("span", "dept", TYPE_LABEL[type]));
   [get("mbti"), get("blood")].filter(t => t && t !== "모름").forEach(t => badges.appendChild(el("span", "", t)));
   head.appendChild(badges);
+  const photoRow = el("div", "p-photo");
+  const pickBtn = el("button", "", photo ? "📷 사진 바꾸기" : "📷 내 사진 넣기");
+  pickBtn.type = "button";
+  pickBtn.onclick = ()=> pickPhoto(key);
+  photoRow.appendChild(pickBtn);
+  if(photo){
+    const dropBtn = el("button", "", "사진 지우기");
+    dropBtn.type = "button";
+    dropBtn.onclick = ()=> removePhoto(key);
+    photoRow.appendChild(dropBtn);
+  }
+  head.appendChild(photoRow);
 
   const phone = get("phone");
   if(/^[0-9+\- ]{7,}$/.test(phone)){
@@ -631,7 +683,11 @@ function closeProfile(){
   shown = null;
 }
 $("profile-backdrop").onclick = closeProfile;
-document.addEventListener("keydown", e=>{ if(e.key === "Escape" && shown) closeProfile(); });
+document.addEventListener("keydown", e=>{
+  if(e.key !== "Escape") return;
+  if($("crop").classList.contains("open")) closeCrop();
+  else if(shown) closeProfile();
+});
 
 // 혈맹·결맹 모임: 학생부·직장부·교역자를 합쳐 같은 것끼리 모읍니다.
 // 아래 그림 문자열은 모두 코드에 적어 둔 고정값입니다(DB 값은 innerHTML에 넣지 않음).
@@ -1112,6 +1168,113 @@ function setMode(fun){
 $("mode-normal").onclick = ()=> setMode(false);
 $("mode-fun").onclick = ()=> setMode(true);
 
+// ── 사진: 본인이 원할 때만. 잘라서 작은 JPEG로 압축해 members/photos/{키} 에 저장합니다. ──
+const PHOTO_SIZE = 320;          // 저장하는 정사각형 한 변(px)
+const PHOTO_MAX = 60000;         // 저장 문자열 목표 크기(약 45KB)
+const photos = {};               // 키 -> data URL ("" = 없음)
+const isPhoto = v => typeof v === "string" && v.startsWith("data:image/jpeg;base64,") && v.length < 200000;
+
+// 프로필을 열 때 그 사람 사진만 불러옵니다.
+function photoOf(key){
+  if(!(key in photos)){
+    photos[key] = "";
+    db.ref(DB_PATH + "/photos/" + key).once("value").then(snap=>{
+      if(!isPhoto(snap.val())) return;
+      photos[key] = snap.val();
+      refreshProfile(key);
+    }).catch(()=> delete photos[key]);
+  }
+  return photos[key];
+}
+function refreshProfile(key){
+  if(!shown || shown.key !== key) return;
+  const person = (members[shown.type] || []).find(p => p.key === key);
+  if(person) showProfile(person.data);
+}
+
+let crop = null; // {key, img, zoom, x, y}
+function pickPhoto(key){
+  const input = $("photo-file");
+  input.value = "";
+  input.onchange = ()=>{
+    const file = input.files[0];
+    if(!file) return;
+    const url = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = ()=>{
+      URL.revokeObjectURL(url);
+      crop = {key, img, zoom: 1, x: 0, y: 0};
+      crop.x = (PHOTO_SIZE - img.width * cropScale()) / 2;
+      crop.y = (PHOTO_SIZE - img.height * cropScale()) / 2;
+      $("crop-zoom").value = 1;
+      $("crop").classList.add("open");
+      drawCrop();
+    };
+    img.onerror = ()=>{ URL.revokeObjectURL(url); alert("이 사진은 열 수 없습니다. 다른 사진을 골라 주세요."); };
+    img.src = url;
+  };
+  input.click();
+}
+// 확대 1배 = 사진이 틀을 꽉 채우는 크기
+const cropScale = () => Math.max(PHOTO_SIZE / crop.img.width, PHOTO_SIZE / crop.img.height) * crop.zoom;
+function drawCrop(){
+  const scale = cropScale(), w = crop.img.width * scale, h = crop.img.height * scale;
+  crop.x = Math.min(0, Math.max(PHOTO_SIZE - w, crop.x)); // 빈 곳이 생기지 않게
+  crop.y = Math.min(0, Math.max(PHOTO_SIZE - h, crop.y));
+  const ctx = $("crop-canvas").getContext("2d");
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(0, 0, PHOTO_SIZE, PHOTO_SIZE);
+  ctx.drawImage(crop.img, crop.x, crop.y, w, h);
+}
+function zoomCrop(zoom){
+  // 가운데를 기준으로 크기를 바꿉니다.
+  const before = cropScale(), mid = PHOTO_SIZE / 2;
+  crop.zoom = Math.min(4, Math.max(1, zoom));
+  const ratio = cropScale() / before;
+  crop.x = mid - (mid - crop.x) * ratio;
+  crop.y = mid - (mid - crop.y) * ratio;
+  drawCrop();
+}
+function compressCrop(){
+  let quality = .85, data = $("crop-canvas").toDataURL("image/jpeg", quality);
+  while(data.length > PHOTO_MAX && quality > .4) data = $("crop-canvas").toDataURL("image/jpeg", quality -= .1);
+  return data;
+}
+function closeCrop(){ $("crop").classList.remove("open"); crop = null; }
+function savePhoto(){
+  const {key} = crop, data = compressCrop(), button = $("crop-save");
+  button.disabled = true;
+  db.ref(DB_PATH + "/photos/" + key).set(data)
+    .then(()=>{ photos[key] = data; closeCrop(); refreshProfile(key); })
+    .catch(err => alert("사진 저장 실패: " + err.message))
+    .finally(()=> button.disabled = false);
+}
+function removePhoto(key){
+  if(!confirm("사진을 지울까요?")) return;
+  db.ref(DB_PATH + "/photos/" + key).remove()
+    .then(()=>{ photos[key] = ""; refreshProfile(key); })
+    .catch(err => alert("삭제 실패: " + err.message));
+}
+(function bindCrop(){
+  const canvas = $("crop-canvas");
+  let last = null;
+  canvas.addEventListener("pointerdown", e=>{ last = e; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener("pointermove", e=>{
+    if(!last || !crop || e.pointerId !== last.pointerId) return;
+    const k = PHOTO_SIZE / canvas.getBoundingClientRect().width;
+    crop.x += (e.clientX - last.clientX) * k;
+    crop.y += (e.clientY - last.clientY) * k;
+    last = e;
+    drawCrop();
+  });
+  canvas.addEventListener("pointerup", ()=> last = null);
+  canvas.addEventListener("pointercancel", ()=> last = null);
+  $("crop-zoom").addEventListener("input", e=>{ if(crop) zoomCrop(+e.target.value); });
+  $("crop-cancel").onclick = closeCrop;
+  $("crop-backdrop").onclick = closeCrop;
+  $("crop-save").onclick = savePhoto;
+})();
+
 function updateTotal(){
   const types = ["학생", "직장인"]; // 총 인원은 청년만 셉니다
   if(!types.every(t => t in counts)) return;
@@ -1206,7 +1369,7 @@ $("form").onsubmit = e=>{
   // 구분을 바꾸면 새 위치 저장과 이전 위치 삭제를 한 번에 처리합니다.
   const updates = {};
   const sameType = editing && editing.type === type;
-  const key = sameType ? editing.key : db.ref(DB_PATH + "/" + type).push().key;
+  const key = editing ? editing.key : db.ref(DB_PATH + "/" + type).push().key; // 사진이 키에 묶여 있어 키는 유지
   updates[type + "/" + key] = record;
   if(editing && !sameType) updates[editing.type + "/" + editing.key] = null;
 
@@ -1223,7 +1386,7 @@ async function removeMember(type, key, name){
   const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(pin));
   const hash = Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,"0")).join("");
   if(hash !== PIN_HASH){ alert("핀코드가 틀렸습니다."); return; }
-  db.ref(DB_PATH + "/" + type + "/" + key).remove()
+  db.ref(DB_PATH).update({[type + "/" + key]: null, ["photos/" + key]: null})
     .catch(err => alert("삭제 실패: " + err.message));
 }
 
