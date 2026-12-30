@@ -17,7 +17,10 @@
   soundBtn.setAttribute("aria-label", "효과음 켜고 끄기");
   soundBtn.onclick = ()=> soundBtn.textContent = FX.toggleMute() ? "🔇" : "🔊";
   closeBtn.setAttribute("aria-label", "배틀 닫기");
-  head.append(el("b", "", "⚔️ 몬 배틀"), soundBtn, helpBtn, closeBtn);
+  const fastBtn = el("button", "bt-fast", "⏩ 2배속");
+  fastBtn.type = "button";
+  fastBtn.hidden = true; // 싸우는 동안에만 보입니다.
+  head.append(el("b", "", "⚔️ 몬 배틀"), fastBtn, soundBtn, helpBtn, closeBtn);
   const body = el("div", "bt-body");
   const help = el("div", "bt-help");
   help.hidden = true;
@@ -26,7 +29,30 @@
 
   let run = 0;          // 닫거나 새로 시작하면 늘려서, 진행 중인 연출을 멈춥니다.
   let skip = null;      // 연출 기다림 건너뛰기
-  let game = null;      // {state, me, foe, busy, ui}
+  let game = null;      // {state, mine, foe, streak, busy, ui}
+  let level = "normal"; // 배틀 창이 열려 있는 동안 고른 난이도를 기억합니다.
+  let told = false;     // "화면을 누르면 넘어가요"는 한 번만
+  let fast = false;
+  try{ fast = localStorage.getItem("monbattle-fast") === "1"; }catch(e){}
+  const pace = () => fast ? .5 : 1;
+  function paintFast(){
+    fastBtn.setAttribute("aria-pressed", String(fast));
+    box.classList.toggle("bt-quick", fast);
+  }
+  // battle-fx의 띠·조각은 Web Animations라 CSS로는 빨라지지 않아 재생 속도를 올립니다.
+  function hurry(field){
+    if(!field.getAnimations) return;
+    field.getAnimations({subtree: true}).forEach(a => {
+      const t = a.effect && a.effect.target;
+      if(t && (t === field || t.classList.contains("fx"))) a.playbackRate = fast ? 2 : 1;
+    });
+  }
+  fastBtn.onclick = ()=>{
+    fast = !fast;
+    try{ localStorage.setItem("monbattle-fast", fast ? "1" : "0"); }catch(e){}
+    paintFast();
+  };
+  paintFast();
 
   const everyone = () => Object.values(members).flat()
     .sort((a,b)=> String(a.data.name || "").localeCompare(String(b.data.name || ""), "ko"));
@@ -44,27 +70,19 @@
   }
 
   function writeHelp(){
-    help.replaceChildren(el("h3", "", "이렇게 싸워요"));
+    help.replaceChildren(el("h3", "", "꼭 알 것"));
     const list = el("ul");
-    ["상대의 눈치(👀)를 보고 고르세요. 가끔은 속임수입니다.",
-     "⚡ 필살기가 올 것 같으면 → 🎵 찬양으로 막으면 반격!",
-     "🍚 먹방을 할 것 같으면 → ⚔️ 공격하면 1.8배!",
-     "⚔️ 공격이 올 것 같으면 → 🎵 찬양으로 막기",
-     "🎵 막기를 할 것 같으면 → 🍚 먹방으로 여유롭게 회복",
-     "필살기는 기운 3칸, 찬양은 두 번 연속 못 쓰고, 먹방은 3번까지",
-     "🎲 랜덤 능력: 한쪽은 창, 한쪽은 방패! 두 턴 동안",
-     "💪 삼손 10배 ↔ 🪞 거울 방패(그 턴만) → 한 번 참았다가 때리기",
-     "🪄 모세 10배 ↔ 🛡️ 믿음 방패 → 공격으로 방패 먼저 깨기",
-     "📯 300용사 ↔ 🔥 가시 갑옷 → 창을 받았으면 필살기로",
-     "🍞 만나(회복) ↔ 🐟 오병이어(기운 가득)",
-     "10배가 걸려도 한 번에 깎는 건 상대 체력의 65%까지",
-     "🛡️ 밀리고 있으면 전신갑주가 날아와요. 누르면 2턴 무적 + 필살기 준비!"].forEach(t => list.appendChild(el("li", "", t)));
-    const styles = el("p", "", "필살기 덤(MBTI): " + Object.entries(B.STYLES).map(([k, v]) => k + " " + v).join(" · "));
-    const traits = el("p", "", "혈액형 특성: A 급소 2배 확률 · B 먹방 회복 더 많이 · O 덜 아픔 · AB 반격 강함");
+    ["🍚 먹방할 때 ⚔️ 공격하면 1.8배!",
+     "🎵 찬양 막기는 ⚔️ 공격을 줄이고, ⚡ 필살기에는 반격해요",
+     "🍚 먹방은 상대가 막을 때 여유롭게 (3번까지)",
+     "⚡ 필살기는 기운 3칸, 🎵 찬양은 두 번 연속 못 써요",
+     "👀 눈치를 보고 골라요. 가끔은 속임수예요",
+     "🎲 랜덤 능력(창과 방패): 🪞거울은 참기, 🛡️방패는 공격, 🔥가시는 필살기",
+     "🛡️ 밀리면 전신갑주가 날아와요. 누르면 2턴 무적!"].forEach(t => list.appendChild(el("li", "", t)));
     const ok = el("button", "bt-big", "알겠어요");
     ok.type = "button";
     ok.onclick = ()=> help.hidden = true;
-    help.append(list, styles, traits, ok);
+    help.append(list, ok);
   }
 
   function lock(on){
@@ -90,6 +108,7 @@
       if(!game || game.busy) return;
       dropArmor();
       game.busy = true;
+      clearTip();
       if(await show(B.grabArmor(game.state))) ready();
     };
     game.ui.field.appendChild(btn);
@@ -99,10 +118,17 @@
       if(game && !game.busy) game.ui.text.textContent = "전신갑주가 날아가 버렸다…";
     }, 5500)};
   }
-  function stop(){ run++; if(skip) skip(); dropArmor(); game = null; help.hidden = true; }
+  function stop(){ run++; if(skip) skip(); dropArmor(); game = null; help.hidden = true; fastBtn.hidden = true; }
   function close(){ stop(); FX.music(null); box.hidden = true; lock(false); }
 
-  function chooser(title, people, onPick, random){
+  const backButton = (label, fn) => {
+    const btn = el("button", "bt-back", label);
+    btn.type = "button";
+    btn.onclick = fn;
+    return btn;
+  };
+
+  function chooser(title, people, onPick, random, back){
     FX.music("ready");
     body.className = "bt-body pick";
     const grid = el("div", "bt-grid");
@@ -116,6 +142,7 @@
     if(random) add(el("div", "bt-face dice", "🎲"), "아무나 나와라", ()=> onPick(people[Math.floor(Math.random() * people.length)]));
     people.forEach(p => add(faceNode(String(p.data.name || "(이름 없음)"), "bt-face"), monName(p.data), ()=> onPick(p)));
     body.replaceChildren(el("h3", "", title), grid);
+    if(back) body.appendChild(backButton(back[0], back[1]));
     body.scrollTop = 0;
   }
 
@@ -123,15 +150,55 @@
     stop();
     const all = everyone();
     if(all.length < 2){ body.className = "bt-body pick"; body.replaceChildren(el("h3", "", "배틀하려면 두 명 이상 등록해야 해요.")); return; }
-    chooser("내 몬을 골라요", all, pickFoe);
+    chooser("내 몬을 골라요", all, pickMode);
+  }
+  function pickMode(mine){
+    stop();
+    FX.music("ready");
+    body.className = "bt-body pick";
+    const mode = (title, sub, fn) => {
+      const btn = el("button", "bt-mode");
+      btn.type = "button";
+      btn.append(el("b", "", title), el("small", "", sub));
+      btn.onclick = fn;
+      return btn;
+    };
+    body.replaceChildren(el("h3", "", "어떻게 싸울까요?"),
+      faceNode(String(mine.data.name || "(이름 없음)"), "bt-face bt-mode-face"),
+      el("p", "bt-mode-name", monName(mine.data)),
+      mode("⚔️ 한 판 대결", "상대와 난이도를 골라요", ()=> pickFoe(mine)),
+      mode("🏆 3연승 도전", "순한맛, 보통맛, 매운맛 순서로!", ()=> challenge(mine)),
+      backButton("몬 바꾸기", pickMine));
+    body.scrollTop = 0;
   }
   function pickFoe(mine){
     stop();
-    chooser(monName(mine.data) + "의 상대는?", everyone().filter(p => p.key !== mine.key), foe => versus(mine, foe), true);
+    chooser(monName(mine.data) + "의 상대는?", everyone().filter(p => p.key !== mine.key), foe => versus(mine, foe), true, ["뒤로", ()=> pickMode(mine)]);
+  }
+  // 상대 셋을 겹치지 않게 뽑습니다. 사람이 모자라면 다시 섞어 채웁니다.
+  function challenge(mine){
+    const others = everyone().filter(p => p.key !== mine.key);
+    if(!others.length) return pickMine();
+    const foes = [];
+    while(foes.length < 3){
+      const bag = others.slice();
+      while(bag.length && foes.length < 3) foes.push(bag.splice(Math.floor(Math.random() * bag.length), 1)[0]);
+    }
+    versus(mine, foes[0], {foes, i: 0});
+  }
+  const ROUNDS = ["easy", "normal", "hard"];
+
+  // 특기 두 줄. 정보가 없으면 효과가 있는 척하지 않습니다.
+  function traitLines(m){
+    const style = B.STYLES[B.styleOf(m.mbti)], blood = Object.prototype.hasOwnProperty.call(B.TRAITS, m.blood) ? B.TRAITS[m.blood] : "";
+    const lines = [style ? "✨ " + style.text : null, blood ? "🩸 " + blood : null].filter(Boolean);
+    if(lines.length < 2) lines.push("아직 비밀 특기예요");
+    return lines;
   }
 
   // 대결 준비 화면: 두 몬을 비교해 보고 "배틀 시작"을 눌러야 싸움이 시작됩니다.
-  function versus(mine, foe){
+  // streak: 3연승 도전이면 {foes, i, hp}
+  function versus(mine, foe, streak){
     stop();
     const pair = [info(mine), info(foe)];
     FX.music("ready");
@@ -141,6 +208,7 @@
       const card = el("div", "bt-vs-card " + (i ? "foe" : "me"));
       const art = faceNode(m.face, "bt-vs-art");
       card.append(el("span", "bt-who", i ? "상대" : "나 (내가 조종)"), art, el("b", "", m.name), el("small", "", "⚡ " + (m.special || "힘껏 외치기")));
+      traitLines(m).forEach(t => card.appendChild(el("span", "bt-trait", t)));
       stage.appendChild(card);
     });
     stage.appendChild(el("span", "bt-vs-mark", "VS"));
@@ -157,18 +225,48 @@
       });
       table.append(cells[0], el("em", "", label), cells[1]);
     });
+
+    const dock = el("div", "bt-go");
+    if(streak){
+      const lv = B.LEVELS[ROUNDS[streak.i]];
+      const dots = el("span", "bt-dots");
+      ROUNDS.forEach((_, i) => dots.appendChild(el("i", i < streak.i ? "won" : i === streak.i ? "now" : "")));
+      dots.setAttribute("aria-hidden", "true");
+      const round = el("div", "bt-round");
+      round.append(el("b", "", `${streak.i + 1} / 3번째 상대`), dots, el("span", "", `${lv.icon} ${lv.name}`));
+      dock.appendChild(round);
+    } else {
+      const picks = el("div", "bt-lvs");
+      picks.setAttribute("role", "group");
+      picks.setAttribute("aria-label", "난이도");
+      const buttons = Object.entries(B.LEVELS).map(([key, lv])=>{
+        const btn = el("button", "bt-lv", `${lv.icon} ${lv.name}`);
+        btn.type = "button";
+        btn.onclick = ()=>{ level = key; paint(); FX.sound("tap"); };
+        picks.appendChild(btn);
+        return [key, btn];
+      });
+      const paint = ()=> buttons.forEach(([key, btn])=>{
+        btn.classList.toggle("on", key === level);
+        btn.setAttribute("aria-pressed", String(key === level));
+      });
+      paint();
+      dock.appendChild(picks);
+    }
     const go = el("button", "bt-start", "⚔️ 배틀 시작!");
     go.type = "button";
-    go.onclick = ()=> start(mine, foe);
-    const back = el("button", "bt-back", "다른 상대 고르기");
-    back.type = "button";
-    back.onclick = ()=> pickFoe(mine);
-    const rules = el("button", "bt-back", "📖 싸우는 법");
-    rules.type = "button";
-    rules.onclick = ()=> help.hidden = false;
+    go.onclick = ()=> start(mine, foe, streak);
+    dock.appendChild(go);
+
+    const rules = backButton("📖 싸우는 법", ()=> help.hidden = false);
+    const back = !streak ? backButton("다른 상대 고르기", ()=> pickFoe(mine))
+      : backButton(streak.i ? "그만하기" : "뒤로", ()=> pickMode(mine));
     const links = el("div", "bt-links");
     links.append(rules, back);
-    body.replaceChildren(stage, table, el("p", "bt-tip", "수치보다 중요한 건 눈치! 상대의 행동(👀)을 읽으면 이깁니다."), go, links);
+    const tip = streak
+      ? "이기면 체력을 조금 회복해서 다음 상대를 만나요."
+      : "순한맛은 💡 도움말이 나와요. 상대의 눈치(👀)를 읽으면 이겨요.";
+    body.replaceChildren(stage, table, el("p", "bt-tip", tip), dock, links);
     body.scrollTop = 0;
   }
 
@@ -192,10 +290,10 @@
     return {row, sprite, fill, num, energy, chips, ghost};
   }
 
-  function start(mine, foe){
+  function start(mine, foe, streak){
     stop();
     const a = info(mine), b = info(foe);
-    const state = B.create(a, b);
+    const state = B.create(a, b, streak ? {level: ROUNDS[streak.i], hp: streak.hp} : {level});
     [a, b].forEach((m, i) => state.f[i].face = m.face);
     FX.unlock();
     FX.sound("start");
@@ -208,6 +306,12 @@
     const text = el("p"), hint = el("small");
     text.setAttribute("aria-live", "polite");
     log.append(text, hint);
+    let tip = null; // 순한맛에서만 도움말 자리를 둡니다.
+    if(state.level === "easy"){
+      log.classList.add("bt-easy");
+      tip = el("small", "bt-tip2");
+      log.appendChild(tip);
+    }
     const items = el("div", "bt-items"), moves = el("div", "bt-moves");
     body.replaceChildren(field, log, items, moves);
     field.onclick = log.onclick = ()=>{ if(skip) skip(); };
@@ -221,7 +325,8 @@
       buttons[move] = btn;
       moves.appendChild(btn);
     });
-    game = {state, mine, foe, busy: true, ui: {sides, text, hint, items, buttons, moves, field}};
+    game = {state, mine, foe, streak, busy: true, ui: {sides, text, hint, tip, log, items, buttons, moves, field}};
+    fastBtn.hidden = false;
     render(B.snap(state));
     FX.flash(field, "#fff");
     intro();
@@ -239,7 +344,7 @@
       const chips = [s.invincible && "✨무적 " + s.invincible, s.atk10 && "공격 ×10", s.holy10 && "거룩 ×10", s.multi && "연속", s.shield && "방패", s.mirror && "🪞거울", s.thorns && "🔥가시", s.half && "단단"].filter(Boolean);
       ui.chips.replaceChildren(...chips.map(c => el("span", "", c)));
     });
-    const me = snap[0], f = state.f[0];
+    const me = snap[0], f = state.f[0], style = B.STYLES[f.style];
     // 지금 걸려 있는 랜덤 능력: 나(창 또는 방패) ↔ 상대
     let badge;
     if(state.ability){
@@ -250,7 +355,7 @@
     items.replaceChildren(badge);
     const label = {
       attack: ["⚔️ 공격", "기운 +1"],
-      special: ["⚡ " + (f.special || "필살기"), me.energy >= B.COST ? "필살기 · 지금!" : `필살기 · 기운 ${me.energy}/${B.COST}`],
+      special: ["⚡ " + (f.special || "필살기"), me.energy >= B.COST ? (style ? "지금! + " + style.short : "필살기 · 지금!") : `필살기 · 기운 ${me.energy}/${B.COST}`],
       praise: ["🎵 찬양 막기", f.praise],
       food: [`🍚 먹방 회복 (${me.heals})`, f.food]
     };
@@ -293,7 +398,7 @@
       move(sprite, "charge");
       FX.sound("special");
       FX.banner(field, fx.by + "의 필살기", fx.label, fx.side === 0 ? "me" : "foe");
-      setTimeout(()=>{ if(game && game.ui.field === field) FX.fly(field, sprite, other.sprite, FX.SPECIAL_ICONS[fx.mbti] || "📢", 5); }, 800);
+      setTimeout(()=>{ if(game && game.ui.field === field){ FX.fly(field, sprite, other.sprite, FX.SPECIAL_ICONS[fx.mbti] || "📢", 5); hurry(field); } }, 800 * pace());
     } else if(fx.kind === "praise"){
       move(sprite, "guard");
       FX.sound("praise");
@@ -334,7 +439,7 @@
   }
 
   const wait = ms => new Promise(done => {
-    const timer = setTimeout(finish, ms);
+    const timer = setTimeout(finish, ms * pace());
     function finish(){ clearTimeout(timer); skip = null; done(); }
     skip = finish;
   });
@@ -346,7 +451,7 @@
     skip = ()=> done = true;
     for(let i = 2; i < chars.length && !done; i += 2){
       out.textContent = chars.slice(0, i).join("");
-      await new Promise(next => setTimeout(next, 24));
+      await new Promise(next => setTimeout(next, 24 * pace()));
       if(id !== run) return false;
     }
     out.textContent = msg;
@@ -360,6 +465,7 @@
       if(id !== run) return false;
       render(e.snap);
       effect(e.fx);
+      hurry(game.ui.field);
       if(!await typeOut(e.msg)) return false;
       const long = e.fx && (e.fx.kind === "special" || e.fx.kind === "ability");
       await wait(long ? 1150 : Math.min(1100, 420 + e.msg.length * 12));
@@ -371,17 +477,35 @@
     const [a, b] = game.state.f;
     const stat = f => `공격력 ${f.raw.atk ?? "??"} · 거룩력 ${f.raw.holy ?? "??"}`;
     const snap = B.snap(game.state);
+    if(!told){
+      told = true;
+      game.ui.log.appendChild(game.ui.skipNote = el("small", "bt-skip", "화면을 누르면 넘어가요"));
+    }
     if(await show([
       {msg: `앗! ${b.name}이 나타났다! (${stat(b)})`, snap, fx: {side: 1, kind: "item"}},
       {msg: `${a.name}, 출동! (${stat(a)})`, snap, fx: {side: 0, kind: "item"}}
     ])) turn();
   }
 
+  // 도움말과 추천 테두리를 지웁니다.
+  function clearTip(){
+    const {tip, buttons} = game.ui;
+    if(tip) tip.textContent = "";
+    B.MOVES.forEach(m => buttons[m].classList.remove("bt-suggest"));
+  }
+
   function ready(){
     game.busy = false;
+    if(game.ui.skipNote){ game.ui.skipNote.remove(); game.ui.skipNote = null; }
     game.ui.text.textContent = `내 차례! ${game.state.f[0].name}, 무엇을 할까?`;
     game.ui.hint.textContent = game.state.hint;
     render(B.snap(game.state));
+    clearTip();
+    if(game.ui.tip){
+      const t = B.tip(game.state);
+      game.ui.tip.textContent = "💡 " + t.why;
+      game.ui.buttons[t.move].classList.add("bt-suggest");
+    }
     if(B.armorReady(game.state)) flyArmor();
   }
 
@@ -399,33 +523,63 @@
     dropArmor();
     game.busy = true;
     game.ui.hint.textContent = "";
+    clearTip();
     render(B.snap(game.state));
     if(!await show(B.play(game.state, move))) return;
     if(game.state.over) result(); else turn();
   }
 
   function result(){
-    const {state, mine, foe, ui} = game;
+    const {state, mine, foe, streak, ui} = game;
+    const won = state.winner === 0, champion = won && streak && streak.i === 2;
     game.over = true;
+    fastBtn.hidden = true;
+    clearTip();
     render(B.snap(state));
-    ui.text.textContent = state.winner === 0 ? `🏆 내가 이겼다! ${state.f[0].name}의 승리!` : `😢 상대 ${state.f[1].name}의 승리…`;
     ui.hint.textContent = `${state.turn}턴 만에 끝났어요.`;
+    if(!streak) ui.text.textContent = won ? `🏆 내가 이겼다! ${state.f[0].name}의 승리!` : `😢 상대 ${state.f[1].name}의 승리…`;
+    else if(champion) ui.text.textContent = `🏆 3연승! 오늘의 챔피언 ${state.f[0].name}`;
+    else if(won){
+      const hp = B.nextHp(state);
+      ui.text.textContent = `🎉 ${streak.i + 1}번째 상대를 이겼어요!`;
+      const got = hp - state.f[0].hp;
+      ui.hint.textContent = got ? `체력을 ${got} 회복했어요. (${hp}/${state.f[0].maxHp})` : `체력이 가득해요! (${hp}/${state.f[0].maxHp})`;
+    } else ui.text.textContent = `${streak.i + 1}번째 상대에서 멈췄어요`;
     const winner = ui.sides[state.winner].sprite;
     move(winner, "hop");
     FX.music(null);
-    FX.sound(state.winner === 0 ? "win" : "lose");
-    if(state.winner === 0){
-      FX.burst(ui.field, winner, ["🎉","✨","🎊","⭐"], 16, 150);
-    }
-    const end = el("div", "bt-end");
-    [["다시 붙기", ()=> start(mine, foe)], ["다른 상대", ()=> pickFoe(mine)], ["몬 바꾸기", pickMine]].forEach(([label, fn])=>{
-      const btn = el("button", "bt-big", label);
-      btn.type = "button";
-      btn.onclick = fn;
-      end.appendChild(btn);
-    });
+    FX.sound(won ? "win" : "lose");
+    const party = ()=> FX.burst(ui.field, winner, ["🎉","✨","🎊","⭐"], 16, 150);
+    if(won) party();
+    const id = run;
+    if(champion) [500, 1100].forEach(ms => setTimeout(()=>{ if(id === run){ party(); FX.flash(ui.field, "#FFF1A8"); } }, ms));
     ui.items.replaceChildren();
-    ui.moves.replaceWith(end);
+    // 연타하던 손가락이 결과 버튼을 누르지 않게 조금 뒤에 보여 줍니다.
+    setTimeout(()=>{
+      if(id !== run) return;
+      const end = el("div", "bt-end");
+      const add = (label, fn, cls) => {
+        const btn = el("button", cls || "bt-big", label);
+        btn.type = "button";
+        btn.onclick = fn;
+        end.appendChild(btn);
+      };
+      if(streak && won && !champion){
+        const next = {foes: streak.foes, i: streak.i + 1, hp: B.nextHp(state)};
+        end.classList.add("bt-next");
+        add("다음 상대 ▶", ()=> versus(mine, next.foes[next.i], next));
+        add("그만하기", ()=> pickMode(mine), "bt-back");
+      } else if(streak){
+        end.classList.add("bt-two");
+        add("다시 도전", ()=> challenge(mine));
+        add("몬 바꾸기", pickMine);
+      } else {
+        add("다시 붙기", ()=> start(mine, foe));
+        add("다른 상대", ()=> pickFoe(mine));
+        add("몬 바꾸기", pickMine);
+      }
+      ui.moves.replaceWith(end);
+    }, 900);
   }
 
   // key를 주면 그 사람을 내 몬으로 골라 둡니다.
@@ -434,10 +588,11 @@
     soundBtn.textContent = FX.isMuted() ? "🔇" : "🔊";
     writeHelp();
     help.hidden = true;
+    level = "normal";
     box.hidden = false;
     lock(true);
     const mine = key && everyone().find(p => p.key === key);
-    if(mine && everyone().length > 1) pickFoe(mine); else pickMine();
+    if(mine && everyone().length > 1) pickMode(mine); else pickMine();
   }
 
   closeBtn.onclick = close;

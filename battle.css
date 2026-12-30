@@ -196,3 +196,68 @@
 .bt-row.me .bt-stand::before{background:radial-gradient(ellipse at 50% 35%,#A8CBFF 0 55%,#4F86D9 56% 70%,transparent 71%);}
 @keyframes btPoint{to{top:-31px;}}
 @media (prefers-reduced-motion:reduce){ .bt-mine{animation:none;} }
+
+/* 어떻게 싸울까요? */
+#battle .bt-mode-face{width:84px; height:84px; margin:0 auto;}
+#battle .bt-mode-name{margin:4px 0 12px; text-align:center; font-size:17px; overflow-wrap:anywhere;}
+.bt-mode{display:block; width:100%; margin-bottom:10px; padding:14px 8px; border:3px solid #3A332E; border-radius:20px; background:#FFE9A8; color:#3A332E; font-family:'Jua','Noto Sans KR',sans-serif; box-shadow:0 4px 0 #3A332E; cursor:pointer;}
+.bt-mode b, .bt-mode small{display:block; font-weight:400;}
+.bt-mode b{font-size:23px;}
+.bt-mode small{font-size:13px; color:#6d5a2c;}
+.bt-mode:active{transform:translateY(3px); box-shadow:0 1px 0 #3A332E;}
+#battle .bt-body.pick > .bt-back{display:block; margin:10px auto 0;}
+
+/* 준비 화면: 특기 · 난이도 · 3연승 */
+.bt-trait{max-width:100%; font-size:11.5px; line-height:1.35; color:#4F4A40;}
+.bt-go{flex:none; position:sticky; bottom:-14px; z-index:2; margin-top:auto; padding-top:4px; background:#FBF7EE;}
+#battle .bt-go .bt-start{display:block; width:calc(100% - 6px); margin:8px 3px 10px;}
+.bt-lvs{display:grid; grid-template-columns:repeat(3,1fr); gap:6px;}
+.bt-lv{min-width:0; height:38px; padding:0 2px; border:2px solid #E2D5B4; border-radius:12px; background:#fff; color:#3A332E; font:400 14px 'Jua','Noto Sans KR',sans-serif; white-space:nowrap; cursor:pointer;}
+.bt-lv.on{border-color:#3A332E; background:#FFD24D; box-shadow:0 3px 0 #3A332E;}
+.bt-round{display:flex; align-items:center; justify-content:center; gap:10px; min-height:38px; font-size:15px;}
+.bt-round b{font-weight:400;}
+.bt-dots{display:flex; gap:5px;}
+.bt-dots i{width:12px; height:12px; border:2px solid #3A332E; border-radius:50%; background:#fff;}
+.bt-dots i.now{background:#FFD24D;}
+.bt-dots i.won{background:#2FCB76;}
+
+/* 머리줄과 2배속 */
+#battle .bt-head{gap:6px;}
+#battle .bt-head b{min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+#battle .bt-head button{flex:none;}
+#battle .bt-head .bt-fast{width:auto; padding:0 9px; border-radius:999px; font:400 13px 'Jua','Noto Sans KR',sans-serif; white-space:nowrap;}
+#battle .bt-head .bt-fast[aria-pressed="true"]{background:#FFD24D; color:#3A332E;}
+#battle.bt-quick .bt-sprite.shake{animation-duration:.22s;}
+#battle.bt-quick .bt-sprite.lunge-up, #battle.bt-quick .bt-sprite.lunge-down, #battle.bt-quick .bt-sprite.hop{animation-duration:.25s;}
+#battle.bt-quick .bt-sprite.charge, #battle.bt-quick .bt-sprite.glow{animation-duration:.45s;}
+#battle.bt-quick .bt-sprite.guard{animation-duration:.35s;}
+#battle.bt-quick .bt-sprite.doze{animation-duration:.55s;}
+#battle.bt-quick .bt-sprite.faint{animation-duration:.4s;}
+#battle.bt-quick .bt-bubble{animation-duration:.7s;}
+#battle.bt-quick .bt-hp i{transition-duration:.15s;}
+#battle.bt-quick .bt-hp u{transition:width .45s ease .18s;}
+
+/* 도움말 */
+#battle .bt-help{z-index:5;} /* 시작 버튼·이펙트보다 위 */
+#battle .bt-log{flex:none;}
+#battle .bt-log.bt-easy{min-height:112px;}
+.bt-tip2{display:block; min-height:1.35em; line-height:1.35;}
+#battle .bt-log .bt-tip2{color:#2F6FD6;}
+#battle .bt-log .bt-skip{color:#8E8E80; font-size:11.5px; text-align:right;}
+#battle .bt-move.bt-suggest:not(:disabled){outline:3px solid #2F6FD6; outline-offset:1px; box-shadow:0 3px 0 #3A332E, 0 0 12px 3px rgba(47,111,214,.45);}
+
+/* 3연승 결과 */
+#battle .bt-end.bt-two{grid-template-columns:1fr 1fr;}
+#battle .bt-end.bt-next{grid-template-columns:1fr; gap:0;}
+#battle .bt-end.bt-next .bt-big{height:60px; font-size:21px;}
+#battle .bt-end.bt-next .bt-back{margin-top:6px;}
+
+@media (max-height:600px){
+  #battle .bt-log.bt-easy{min-height:96px;}
+  #battle .bt-easy p{font-size:13.5px;}
+  #battle .bt-easy small{font-size:12px;}
+  #battle .bt-go .bt-start{margin:6px 3px 8px;}
+  #battle .bt-lv, #battle .bt-round{height:32px; min-height:32px;}
+  #battle .bt-trait{font-size:11px;}
+  #battle .bt-mode{padding:10px 8px;}
+}

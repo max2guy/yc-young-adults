@@ -18,10 +18,22 @@
   };
   const PAIRS = [["samson","mirror"], ["moses","shield"], ["gideon","thorns"], ["manna","loaves"]];
   const clearBuffs = f => { f.atk10 = f.holy10 = f.multi = f.shield = f.mirror = f.thorns = false; };
-  // 필살기의 덤 효과(MBTI 앞뒤 글자 묶음)
+  // 필살기의 덤 효과(MBTI 앞뒤 글자 묶음). text는 준비 화면, short는 필살기 버튼에 씁니다.
   const STYLES = {
-    NT: "상대의 강화를 지움", NF: "준 피해의 35%만큼 회복", SJ: "다음 피해 절반", SP: "3번 나눠 때림"
+    NT: {text: "상대 강화 지우기",    short: "강화 지우기"},
+    NF: {text: "준 피해의 35% 회복",  short: "35% 회복"},
+    SJ: {text: "다음 피해 절반",      short: "다음 피해 절반"},
+    SP: {text: "3번 나눠 때리기",     short: "3번 때리기"}
   };
+  const TRAITS = {"A형": "급소 확률 2배", "B형": "먹방 회복 더 많이", "O형": "늘 조금 덜 아픔", "AB형": "반격이 더 강함"};
+  // 난이도. 수치는 올려 주지 않고, 힌트가 맞을 확률(truth)과 상대의 판단만 다릅니다.
+  const LEVELS = {
+    easy:   {icon: "🍼", name: "순한맛", truth: .95},
+    normal: {icon: "🌶️", name: "보통맛", truth: .8},
+    hard:   {icon: "🔥", name: "매운맛", truth: .55}
+  };
+  const SILLY = .5;          // 순한맛 상대가 아무거나 고를 확률
+  const RECOVER = .5;        // 3연승에서 이기면 회복하는 최대 체력 비율
   const styleOf = mbti => /^[EI][NS][TF][JP]$/.test(mbti) ? (mbti[1] === "N" ? "N" + mbti[2] : "S" + mbti[3]) : "";
 
   // 0~1로 바꿉니다. 값이 없으면 중간.
@@ -48,9 +60,14 @@
     atk10: f.atk10, holy10: f.holy10, multi: f.multi, shield: f.shield, mirror: f.mirror, thorns: f.thorns, half: f.half, invincible: f.invincible}));
   const say = (s, out, msg, fx) => out.push({msg, fx: fx || null, snap: snap(s)});
 
-  function create(a, b){
-    return {f: [fighter(a), fighter(b)], turn: 0, over: false, winner: null, foeMove: "attack", hint: "", ability: null, last: 0, armorShown: 0, armorUsed: false};
+  // opts: {level: "easy" | "normal" | "hard", hp: 내 시작 체력}
+  function create(a, b, opts){
+    const o = opts || {}, f = [fighter(a), fighter(b)];
+    if(Number.isFinite(o.hp)) f[0].hp = Math.max(1, Math.min(f[0].maxHp, Math.round(o.hp)));
+    return {level: Object.prototype.hasOwnProperty.call(LEVELS, o.level) ? o.level : "normal", f, turn: 0, over: false, winner: null, foeMove: "attack", hint: "", ability: null, last: 0, armorShown: 0, armorUsed: false};
   }
+
+  const nextHp = s => Math.min(s.f[0].maxHp, s.f[0].hp + Math.round(s.f[0].maxHp * RECOVER));
 
   const legal = (s, side) => {
     const f = s.f[side];
@@ -128,6 +145,67 @@
     return "attack";
   }
 
+  // 매운맛: 보이는 상태(기운·체력·걸린 능력·방금 막았는지)를 더 잘 씁니다.
+  function chooseHard(s, side, rng){
+    const f = s.f[side], foe = s.f[1 - side], can = legal(s, side), has = m => can.includes(m);
+    if(foe.invincible) return choose(s, side, rng);
+    const hurt = f.hp < f.maxHp * .65;
+    if(foe.mirror) return has("special") ? "special" : has("praise") ? "praise" : has("food") && hurt ? "food" : "attack";
+    if(foe.shield) return "attack";
+    if(foe.thorns) return has("special") ? "special" : has("praise") ? "praise" : has("food") && hurt ? "food" : "attack";
+    if(f.atk10 || f.multi) return "attack";
+    if(has("special")){
+      // 상대가 연달아 못 막거나, 한 방이면 끝나거나, 강화가 걸렸을 때
+      if(f.holy10 || foe.guardedLast || foe.hp <= f.holy * .8) return "special";
+      if(rng() < .2) return "special";
+    }
+    if(has("praise") && foe.energy >= COST && rng() < .6) return "praise";
+    if(has("food") && f.hp < f.maxHp * .7 && rng() < .9) return "food";
+    return "attack";
+  }
+
+  function foeChoose(s, rng){
+    if(s.level === "hard") return chooseHard(s, 1, rng);
+    if(s.level === "easy" && rng() < SILLY) return pickOne(rng, legal(s, 1));
+    return choose(s, 1, rng);
+  }
+
+  // 도움말: 화면에 보이는 것만으로 추천합니다. 상대의 실제 선택(foeMove)은 보지 않습니다.
+  function tip(s){
+    const me = s.f[0], foe = s.f[1], can = legal(s, 0), h = s.shown, has = m => can.includes(m);
+    const t = (move, why) => ({move, why});
+    const hurt = me.hp < me.maxHp * .8;
+    if(me.invincible) return has("special") && h !== "praise"
+      ? t("special", "지금은 무적! ⚡ 필살기를 써요")
+      : t("attack", "지금은 무적! ⚔️ 마음껏 공격해요");
+    if(foe.mirror){
+      const why = "거울은 이번 턴뿐! 공격은 참아요";
+      if(has("special")) return t("special", why);
+      if(has("praise")) return t("praise", why);
+      if(has("food") && me.hp < me.maxHp) return t("food", why);
+      return t("attack", "참을 방법이 없어요. 그냥 ⚔️ 공격!");
+    }
+    // 내게 걸린 강화는 이번 턴에 안 쓰면 사라지니 먼저 씁니다.
+    if(me.atk10) return t("attack", "공격력 10배! ⚔️ 지금 때려요");
+    if(me.holy10 && has("special") && !foe.shield && h !== "praise") return t("special", "거룩력 10배! ⚡ 지금 필살기!");
+    if(me.multi) return foe.thorns && has("special")
+      ? t("special", "가시는 ⚡ 필살기로 피해요")
+      : t("attack", "300용사! ⚔️ 지금 연속 공격해요");
+    if(h === "special" && has("praise")) return t("praise", "큰 기술이 올 것 같아요. 🎵 찬양으로 막으면 반격!");
+    if(foe.shield) return t("attack", "방패가 있어요. ⚔️ 공격으로 먼저 깨요");
+    if(foe.thorns && has("special")) return t("special", "가시는 ⚡ 필살기로 피해요");
+    if(h === "food") return has("special")
+      ? t("special", "먹으려는 것 같아요. ⚡ 필살기를 써요")
+      : t("attack", "먹으려는 것 같아요. ⚔️ 공격하면 1.8배!");
+    if(h === "praise") return has("food") && hurt
+      ? t("food", "막으려는 것 같아요. 🍚 먹고 회복해요")
+      : t("attack", "막으려는 것 같아요. ⚔️ 기운을 모아요");
+    if(has("special")) return t("special", "기운이 가득! ⚡ 필살기를 써 봐요");
+    if(h === "attack" && me.mirror) return t("attack", "🪞 거울이 막아 줘요. ⚔️ 마음껏 공격해요");
+    if(h === "attack" && has("praise")) return t("praise", "공격이 올 것 같아요. 🎵 찬양으로 막아요");
+    return t("attack", "⚔️ 공격으로 기운을 모아요");
+  }
+
   const HINTS = {
     attack:  ["주먹을 꼭 쥐고 있다", "이쪽을 째려보며 다가온다"],
     special: ["온몸에서 빛이 난다… 큰 기술이 올 것 같다", "눈빛이 달라졌다… 필살기를 노린다"],
@@ -154,8 +232,8 @@
       trigger(s, Math.floor(rng() * PAIRS.length), rng() < .5 ? 0 : 1, out);
     }
     const foe = s.f[1];
-    s.foeMove = choose(s, 1, rng);
-    const shownMove = rng() < .8 ? s.foeMove : pickOne(rng, legal(s, 1));
+    s.foeMove = foeChoose(s, rng);
+    const shownMove = rng() < LEVELS[s.level].truth ? s.foeMove : pickOne(rng, legal(s, 1));
     s.hint = `👀 ${foe.name}: ${pickOne(rng, HINTS[shownMove])}`;
     s.shown = shownMove;
     return out;
@@ -224,7 +302,7 @@
       let power = f.holy;
       if(f.holy10){ power *= 10; f.holy10 = false; }
       f.energy = 0;
-      say(s, out, `⚡ ${f.name}의 필살기 「${f.special}」!!`, {side, kind: "special", label: f.special, mbti: f.mbti, by: f.name});
+      say(s, out, `⚡ ${f.name}의 필살기 「${f.special}」!!${f.style === "SP" ? " (특기: 3번 때리기)" : ""}`, {side, kind: "special", label: f.special, mbti: f.mbti, by: f.name});
       const hits = f.style === "SP" ? 3 : 1;
       let total = 0;
       for(let i = 0; i < hits && foe.hp > 0 && f.hp > 0; i++){
@@ -232,11 +310,11 @@
         total += strike(s, side, Math.min(power / hits, foe.maxHp * CAP - total), "special", guard, rng, out);
       }
       if(f.hp > 0){
-        if(f.style === "NF" && total > 0) heal(s, side, Math.round(total * .35), out, "은혜가 돌아왔다!");
-        if(f.style === "SJ"){ f.half = true; say(s, out, `${f.name}은 자세를 단단히 잡았다(다음 피해 절반)`, {side, kind: "guard"}); }
+        if(f.style === "NF" && total > 0) heal(s, side, Math.round(total * .35), out, "특기! 은혜가 돌아왔다!");
+        if(f.style === "SJ"){ f.half = true; say(s, out, `특기! ${f.name}은 자세를 잡았다(다음 피해 절반)`, {side, kind: "guard"}); }
         if(f.style === "NT" && (foe.atk10 || foe.holy10 || foe.multi || foe.shield || foe.mirror || foe.thorns)){
           clearBuffs(foe);
-          say(s, out, `${foe.name}의 강화가 지워졌다!`, {side: 1 - side, kind: "sleep"});
+          say(s, out, `특기! ${foe.name}의 강화가 지워졌다!`, {side: 1 - side, kind: "sleep"});
         }
       }
     }
@@ -268,7 +346,7 @@
     s.f.forEach((f, side)=>{
       if(moves[side] !== "food") return;
       f.heals--;
-      heal(s, side, Math.round(f.maxHp * (f.blood === "B형" ? .34 : .28)), out, `🍚 ${f.name}의 「${f.food}」 먹방!`, "eat");
+      heal(s, side, Math.round(f.maxHp * (f.blood === "B형" ? .34 : .28)), out, `🍚 ${f.name}의 「${f.food}」 먹방!${f.blood === "B형" ? " (B형 특기: 든든)" : ""}`, "eat");
     });
     const faster = rng() < .5 + (s.f[0].spd - s.f[1].spd) * .4 ? 0 : 1;
     for(const side of [faster, 1 - faster]){
@@ -288,7 +366,7 @@
     return out;
   }
 
-  const api = {create, startTurn, play, trigger, armorReady, grabArmor, legal, choose, snap, ABILITIES, PAIRS, STYLES, COST, MOVES};
+  const api = {create, startTurn, play, trigger, armorReady, grabArmor, legal, choose, snap, tip, nextHp, styleOf, ABILITIES, PAIRS, STYLES, TRAITS, LEVELS, COST, MOVES};
   if(typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonBattle = api;
 })(this);
