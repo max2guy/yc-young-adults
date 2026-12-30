@@ -183,7 +183,3 @@
 @keyframes btFlyY{from{top:6%;} to{top:52%;}}
 @keyframes btWing{from{rotate:-14deg;} to{rotate:14deg;}}
 @media (prefers-reduced-motion:reduce){ .bt-armor{animation:none; left:calc(50% - 52px); top:36%;} .bt-armor span::before, .bt-armor span::after{animation:none;} }
-
-/* 사진 얼굴 */
-.face-photo{display:block; width:100%; height:100%; border-radius:50%; object-fit:cover; border:3px solid #fff; box-shadow:0 0 0 2px #3A332E;}
-.bt-sprite .face-photo{animation:btBreath 2.2s ease-in-out infinite;}

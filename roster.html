@@ -199,7 +199,7 @@
   body .back{display:none;}
   .from-hub body .back{display:inline-flex;}
 </style>
-<link rel="stylesheet" href="battle.css?v=10">
+<link rel="stylesheet" href="battle.css?v=11">
 <link rel="stylesheet" href="run.css?v=4">
 <script>
   // 돌아가기 버튼은 자료실에서 들어온 경우(?from=hub)에만 보입니다.
@@ -290,7 +290,7 @@
       <div class="crop-frame"><canvas id="crop-canvas" width="320" height="320"></canvas></div>
       <p class="crop-help">사진을 끌어서 위치를 맞추세요.</p>
       <div class="crop-zoom"><span>작게</span><input type="range" id="crop-zoom" min="1" max="4" step="0.01" value="1" aria-label="사진 크기"><span>크게</span></div>
-      <p class="crop-note">본인 사진만 넣어 주세요. 저장하면 <b>이 링크를 아는 사람이 볼 수 있고</b>(몬 배틀·혈맹 런의 얼굴로도 나옵니다), 언제든 지울 수 있습니다. 원하지 않으면 넣지 않아도 됩니다.</p>
+      <p class="crop-note">본인 사진만 넣어 주세요. 저장하면 <b>이 링크를 아는 사람이 볼 수 있고</b>, 언제든 지울 수 있습니다. 원하지 않으면 넣지 않아도 됩니다.</p>
       <div class="box-actions">
         <button type="button" id="crop-cancel">취소</button>
         <button type="submit" id="crop-save">동의하고 저장</button>
@@ -1252,24 +1252,10 @@ function photoOf(key){
   }
   return photos[key];
 }
-// 게임에서 쓸 사진을 한 번에 불러옵니다(2초 넘게 걸리면 그림 얼굴로 먼저 시작).
-function loadPhotos(){
-  const all = db.ref(DB_PATH + "/photos").once("value").then(snap=>{
-    const list = snap.val() || {};
-    Object.keys(photos).forEach(key => { if(!list[key]) photos[key] = ""; });
-    Object.keys(list).forEach(key => { if(isPhoto(list[key])) photos[key] = list[key]; });
-  }).catch(()=>{});
-  return Promise.race([all, new Promise(done => setTimeout(done, 2000))]);
-}
-// 게임 속 얼굴: 사진이 있으면 사진, 없으면 이름으로 만든 그림.
-function faceNode(key, name, cls){
+// 게임 속 얼굴: 이름으로 만든 그림(프로필 사진은 게임에 쓰지 않습니다).
+function faceNode(name, cls){
   const art = el("div", cls);
-  if(photos[key]){
-    const img = el("img", "face-photo");
-    img.src = photos[key]; // isPhoto를 통과한 JPEG만 담깁니다
-    img.alt = "";
-    art.appendChild(img);
-  } else art.innerHTML = avatarSvg(name);
+  art.innerHTML = avatarSvg(name);
   art.setAttribute("aria-hidden", "true");
   return art;
 }
@@ -1486,8 +1472,8 @@ if(inKakao && !kakaoAndroid){
 </script>
 <script src="battle.js?v=8"></script>
 <script src="battle-fx.js?v=10"></script>
-<script src="battle-ui.js?v=10"></script>
+<script src="battle-ui.js?v=11"></script>
 <script src="run.js?v=5"></script>
-<script src="run-ui.js?v=5"></script>
+<script src="run-ui.js?v=6"></script>
 </body>
 </html>

@@ -29,14 +29,13 @@
   box.append(head, body);
   document.body.appendChild(box);
 
-  let opened = 0;
   let game = null; // {state, frame, last, spare, input, ui, face, hero}
 
   function stopLoop(){
     if(game){ cancelAnimationFrame(game.frame); clearTimeout(game.timer); game.frame = 0; }
   }
   function stop(){ stopLoop(); game = null; }
-  function close(){ opened++; stop(); FX.music(null); box.hidden = true; document.body.style.overflow = ""; }
+  function close(){ stop(); FX.music(null); box.hidden = true; document.body.style.overflow = ""; }
 
     // 1) 달릴 몬 고르기
   function choose(){
@@ -52,7 +51,7 @@
         btn.type = "button";
         const tag = el("small", "", R.BLOODS.includes(blood) ? blood : "?형");
         tag.style.color = COLOR[blood] || "#8E8E80";
-        btn.append(faceNode(p.key, name, "bt-face"), el("span", "", monName(p.data)), tag);
+        btn.append(faceNode(name, "bt-face"), el("span", "", monName(p.data)), tag);
         btn.onclick = ()=> R.BLOODS.includes(blood) ? ready(p, blood) : askBlood(p);
         grid.appendChild(btn);
       });
@@ -82,7 +81,7 @@
     const hero = el("div", "run-hero");
     const drop = el("div", "run-drop");
     drop.innerHTML = dropSvg(blood);
-    hero.append(faceNode(p.key, String(p.data.name || "(이름 없음)"), "bt-face"), drop);
+    hero.append(faceNode(String(p.data.name || "(이름 없음)"), "bt-face"), drop);
     const guide = el("ul", "run-guide");
     [`${blood} 방울만 먹어요. 기운이 차서 계속 달려요`, "다른 혈액형 방울이나 장애물(바위·가시·까마귀·불·구덩이·번개구름)에 닿으면 ❤️ -1", "❤️ 3개, 기운이 다 떨어져도 끝!",
      "⬆️ 점프(두 번까지) · ⬇️ 슬라이드(꾹)", "📖 성경책은 잃은 생명 회복 (최대 3개), 🛡️ 전신갑주는 잠시 무적"].forEach(t => guide.appendChild(el("li", "", t)));
@@ -132,11 +131,10 @@
     slide.addEventListener("pointerdown", e => { e.preventDefault(); input.slide = true; slide.classList.add("on"); });
     ["pointerup","pointercancel","pointerleave"].forEach(type => slide.addEventListener(type, ()=>{ input.slide = false; slide.classList.remove("on"); }));
 
-    // 사진이 있으면 사진, 없으면 이름으로 만든 그림
-    const face = new Image(), photo = photos[p.key] || "";
-    face.src = photo || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    const face = new Image();
+    face.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
       avatarSvg(String(p.data.name || "(이름 없음)")).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
-    game = {state: R.create(blood), frame: 0, last: 0, spare: 0, count: 2.4, input, ctx, face, photo: !!photo, p, blood, up, tall: Math.round(tall), bits: [], theme: 0,
+    game = {state: R.create(blood), frame: 0, last: 0, spare: 0, count: 2.4, input, ctx, face, p, blood, up, tall: Math.round(tall), bits: [], theme: 0,
       ui: {hearts, points, fill}};
     draw();
     game.frame = requestAnimationFrame(loop);
@@ -342,16 +340,7 @@
     }
     ctx.globalAlpha = s.safe > 0 && Math.floor(s.safe * 12) % 2 ? .3 : 1;
     const w = s.sliding ? 58 : 50, tall = s.sliding ? 30 : 50;
-    if(g.face.complete && g.face.naturalWidth){
-      if(g.photo){
-        ctx.save();
-        ctx.beginPath(); ctx.ellipse(0, 0, w / 2, tall / 2, 0, 0, Math.PI * 2); ctx.clip();
-        ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
-        ctx.restore();
-        ctx.strokeStyle = COLOR[s.blood]; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(0, 0, w / 2, tall / 2, 0, 0, Math.PI * 2); ctx.stroke();
-      } else ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
-    }
+    if(g.face.complete && g.face.naturalWidth) ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
     else { ctx.fillStyle = COLOR[s.blood]; ctx.beginPath(); ctx.arc(0, 0, h / 2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
 
@@ -388,7 +377,7 @@
       const sum = el("p", "run-sum", `${Math.floor(s.dist / 20)}m 달림 · ${g.blood} 방울 ${s.drops}개`);
       body.replaceChildren(
         el("h3", "", s.reason === "life" ? "💔 생명을 다 썼어요" : "😵 기운이 다 떨어졌어요"),
-        faceNode(g.p.key, name, "bt-face"), el("div", "run-score", points + "점"), sum, again, other);
+        faceNode(name, "bt-face"), el("div", "run-score", points + "점"), sum, again, other);
       body.scrollTop = 0;
     }, 900);
   }
@@ -398,11 +387,7 @@
     soundBtn.textContent = FX.isMuted() ? "🔇" : "🔊";
     box.hidden = false;
     document.body.style.overflow = "hidden";
-    stop();
-    const id = ++opened;
-    body.className = "bt-body pick";
-    body.replaceChildren(el("h3", "", "몬을 불러오는 중…"));
-    loadPhotos().then(()=>{ if(id === opened && !box.hidden) choose(); });
+    choose();
   }
 
   closeBtn.onclick = close;

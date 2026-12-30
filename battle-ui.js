@@ -39,7 +39,7 @@
       praise: String(d.praise || "").trim(), food: String(d.food || "").trim(),
       special: Object.prototype.hasOwnProperty.call(SPECIAL_MOVES, mbti) ? SPECIAL_MOVES[mbti] : "",
       raw: {hp: v[0], atk: v[1], spd: v[2], def: v[3], holy: v[4]},
-      face: String(d.name || "(이름 없음)"), key: p.key
+      face: String(d.name || "(이름 없음)")
     };
   }
 
@@ -114,7 +114,7 @@
       grid.appendChild(btn);
     };
     if(random) add(el("div", "bt-face dice", "🎲"), "아무나 나와라", ()=> onPick(people[Math.floor(Math.random() * people.length)]));
-    people.forEach(p => add(faceNode(p.key, String(p.data.name || "(이름 없음)"), "bt-face"), monName(p.data), ()=> onPick(p)));
+    people.forEach(p => add(faceNode(String(p.data.name || "(이름 없음)"), "bt-face"), monName(p.data), ()=> onPick(p)));
     body.replaceChildren(el("h3", "", title), grid);
     body.scrollTop = 0;
   }
@@ -139,7 +139,7 @@
     const stage = el("div", "bt-vs");
     pair.forEach((m, i)=>{
       const card = el("div", "bt-vs-card " + (i ? "foe" : "me"));
-      const art = faceNode(m.key, m.face, "bt-vs-art");
+      const art = faceNode(m.face, "bt-vs-art");
       card.append(art, el("b", "", m.name), el("small", "", "⚡ " + (m.special || "힘껏 외치기")));
       stage.appendChild(card);
     });
@@ -180,7 +180,7 @@
     const line = el("div", "bt-line");
     line.append(num, energy);
     hud.append(el("div", "bt-name", f.name), bar, line, chips);
-    const sprite = faceNode(f.key, f.face, "bt-sprite");
+    const sprite = faceNode(f.face, "bt-sprite");
     const stand = el("div", "bt-stand");
     stand.appendChild(sprite);
     const row = el("div", "bt-row " + cls);
@@ -192,7 +192,7 @@
     stop();
     const a = info(mine), b = info(foe);
     const state = B.create(a, b);
-    [a, b].forEach((m, i) => { state.f[i].face = m.face; state.f[i].key = m.key; });
+    [a, b].forEach((m, i) => state.f[i].face = m.face);
     FX.unlock();
     FX.sound("start");
     FX.music("battle");
@@ -432,15 +432,8 @@
     help.hidden = true;
     box.hidden = false;
     lock(true);
-    stop();
-    const id = run;
-    body.className = "bt-body pick";
-    body.replaceChildren(el("h3", "", "몬을 불러오는 중…"));
-    loadPhotos().then(()=>{
-      if(id !== run || box.hidden) return;
-      const mine = key && everyone().find(p => p.key === key);
-      if(mine && everyone().length > 1) pickFoe(mine); else pickMine();
-    });
+    const mine = key && everyone().find(p => p.key === key);
+    if(mine && everyone().length > 1) pickFoe(mine); else pickMine();
   }
 
   closeBtn.onclick = close;
