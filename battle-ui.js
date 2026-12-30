@@ -416,6 +416,7 @@
   }
 
   closeBtn.onclick = close;
+  box.addEventListener("click", FX.unlock, true); // 다른 앱에 다녀온 뒤에도 누르면 소리가 돌아오게
   helpBtn.onclick = ()=> help.hidden = !help.hidden;
   document.addEventListener("keydown", e => {
     if(e.key === "Escape" && !box.hidden){ e.stopImmediatePropagation(); close(); }

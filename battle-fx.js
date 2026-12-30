@@ -33,7 +33,7 @@
     // 대결: 빠른 단조
     battle: {
       bpm: 156,
-      lead: notes(`A4 . A4 C5 E5 - D5 C5   B4 . G4 B4 D5 - C5 B4   A4 . C5 E5 A5 - G5 E5   F5 E5 D5 C5 B4 - E5 -
+      lead: notes(`A4 E4 A4 B4 C5 - E5 D5   B4 G4 D5 . E5 - D5 B4   A4 . C5 E5 A5 - G5 E5   F5 E5 D5 C5 B4 - E5 -
                    F5 - F5 E5 D5 - A4 -    E5 - E5 D5 C5 - G4 -    D5 F5 A5 - G#5 - E5 -   A5 . E5 . A4 B4 C5 D5`),
       bass: notes([octaves("A2","A3",4), octaves("G2","G3",4), octaves("A2","A3",4), octaves("F2","F3",2) + " " + octaves("E2","E3",2),
                    octaves("D2","D3",4), octaves("C3","C4",4), octaves("D2","D3",2) + " " + octaves("E2","E3",2), octaves("A2","A3",2) + " " + octaves("G2","G3",2)].join(" ")),
@@ -125,7 +125,7 @@
     if(muted) return;
     try{
       audio = audio || new (window.AudioContext || window.webkitAudioContext)();
-      if(audio.state === "suspended") audio.resume();
+      if(audio.state !== "running") audio.resume().catch(()=>{});
     }catch(e){ audio = null; }
   }
 
@@ -140,13 +140,13 @@
     special:melody("C4 E4 G4 C5 E5 G5 C6 G5 C6", .055, .09, .055),
     praise:melody("C5 E5 G5 C6", .11, .22, .05),
     block:[["square",1400,1400,0,.05,.06], ["square",900,900,.06,.12,.06]],
-    heal:melody("G4 C5 E5 G5 C6 E6", .065, .12, .045),
-    item:melody("B5 E6", .09, .2, .055),
+    heal:melody("F4 A4 C5 D5 F5 A5", .065, .12, .045),
+    item:melody("E5 G#5 C#6", .06, .12, .055),
     power:[["square",110,880,0,.42,.07], ["square",220,1760,.2,.34,.05], ["noise",3000,0,.4,.2,.12]],
     sleep:[["triangle",500,160,0,.7,.14]],
     ko:[["square",600,60,0,.75,.07]],
     low:[["square",990,990,0,.09,.05], ["square",990,990,.18,.09,.05]],
-    win:melody("C5 C5 C5 C5", .11, .09, .06).concat([["square",hz("G#4"),hz("G#4"),.48,.3,.06], ["square",hz("A#4"),hz("A#4"),.8,.3,.06], ["square",hz("C5"),hz("C5"),1.12,.7,.07], ["triangle",hz("C3"),hz("C3"),1.12,.7,.14]]),
+    win:melody("D5 F#5 A5 E5 G5 B5", .1, .13, .06).concat([["square",hz("F#5"),hz("F#5"),.64,.22,.06], ["square",hz("D6"),hz("D6"),.9,.7,.07], ["triangle",hz("D3"),hz("D3"),.9,.7,.14]]),
     lose:[["square",hz("E5"),hz("E5"),0,.24,.05], ["square",hz("D5"),hz("D5"),.28,.24,.05], ["square",hz("C5"),hz("C5"),.56,.24,.05], ["square",hz("G#4"),hz("G#4"),.84,.8,.05], ["triangle",hz("E3"),hz("E3"),.84,.8,.13]]
   };
   function sound(name){
