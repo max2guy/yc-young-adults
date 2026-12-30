@@ -39,6 +39,15 @@
                    octaves("D2","D3",4), octaves("C3","C4",4), octaves("D2","D3",2) + " " + octaves("E2","E3",2), octaves("A2","A3",2) + " " + octaves("G2","G3",2)].join(" ")),
       drums: "khshkksh"
     },
+    // 혈맹 런: 통통 튀는 장조
+    run: {
+      bpm: 148,
+      lead: notes(`G5 . E5 . G5 A5 G5 .   F5 . D5 . F5 G5 F5 .   E5 G5 C6 . B5 . G5 .   A5 . F5 A5 G5 - . D5
+                   G5 . E5 . G5 A5 G5 .   F5 . D5 . F5 G5 F5 .   C6 . B5 A5 G5 . E5 .   F5 D5 E5 D5 C5 - - .`),
+      bass: notes([octaves("C3","G3",4), octaves("G2","D3",4), octaves("C3","G3",4), octaves("F2","C3",2) + " " + octaves("G2","D3",2),
+                   octaves("C3","G3",4), octaves("G2","D3",4), octaves("A2","E3",2) + " " + octaves("E2","B2",2), octaves("G2","D3",2) + " " + octaves("C3","G3",2)].join(" ")),
+      drums: "khshkhsk"
+    },
     // 고르기·대결 준비: 가볍게
     ready: {
       bpm: 118,
@@ -146,6 +155,9 @@
     sleep:[["triangle",500,160,0,.7,.14]],
     ko:[["square",600,60,0,.75,.07]],
     low:[["square",990,990,0,.09,.05], ["square",990,990,.18,.09,.05]],
+    jump:[["square",330,660,0,.1,.04]],
+    jump2:[["square",440,990,0,.11,.04]],
+    drop:[["square",1175,1568,0,.06,.028]],
     appear:melody("C6 G6 E6 A6", .07, .1, .045),
     armor:melody("G4 B4 D5 G5 F#5 A5 D6", .085, .2, .06).concat([["triangle",hz("G3"),hz("G3"),.5,.5,.13]]),
     win:melody("D5 F#5 A5 E5 G5 B5", .1, .13, .06).concat([["square",hz("F#5"),hz("F#5"),.64,.22,.06], ["square",hz("D6"),hz("D6"),.9,.7,.07], ["triangle",hz("D3"),hz("D3"),.9,.7,.14]]),

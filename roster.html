@@ -200,6 +200,7 @@
   .from-hub body .back{display:inline-flex;}
 </style>
 <link rel="stylesheet" href="battle.css?v=8">
+<link rel="stylesheet" href="run.css?v=1">
 <script>
   // 돌아가기 버튼은 자료실에서 들어온 경우(?from=hub)에만 보입니다.
   if(new URLSearchParams(location.search).get("from") === "hub") document.documentElement.classList.add("from-hub");
@@ -260,6 +261,11 @@
     </div>
 
     <div class="groups" id="view-blood" hidden></div>
+    <button type="button" class="battle-open run-open" id="run-open" hidden>
+      <i aria-hidden="true">✨</i><i aria-hidden="true">🩸</i><i aria-hidden="true">💨</i><i aria-hidden="true">✨</i>
+      <b>🏃 혈맹 런 🏃</b>
+      <small>같은 피를 먹고 끝까지 달려라!</small>
+    </button>
     <div class="groups" id="view-mbti" hidden></div>
     <div class="groups" id="view-zodiac" hidden></div>
     <div class="groups" id="view-month" hidden></div>
@@ -1215,6 +1221,7 @@ let funView = "blood";
 function showView(name){
   ["list","blood","mbti","zodiac","month","town"].forEach(view => $("view-" + view).hidden = view !== name);
   $("battle-open").hidden = name !== "town"; // 몬 배틀 버튼은 출몰지역 맨 아래
+  $("run-open").hidden = name !== "blood"; // 혈맹 런 버튼은 혈맹 맨 아래
   document.querySelectorAll("[data-view]").forEach(tab => tab.setAttribute("aria-selected", tab.dataset.view === name));
 }
 document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=> showView(funView = tab.dataset.view));
@@ -1457,7 +1464,9 @@ if(inKakao && !kakaoAndroid){
 }
 </script>
 <script src="battle.js?v=8"></script>
-<script src="battle-fx.js?v=8"></script>
+<script src="battle-fx.js?v=9"></script>
 <script src="battle-ui.js?v=8"></script>
+<script src="run.js?v=1"></script>
+<script src="run-ui.js?v=1"></script>
 </body>
 </html>
