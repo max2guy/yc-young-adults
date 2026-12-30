@@ -39,17 +39,17 @@
       tough: 1 - .07 * norm(raw.def, 101, 1231),
       spd: norm(raw.spd, 0, 9999),   // 먼저 때릴 확률 10~90%
       energy: 1, heals: 3,
-      atk10: false, holy10: false, multi: false, shield: false, mirror: false, thorns: false, half: false, guardedLast: false
+      atk10: false, holy10: false, multi: false, shield: false, mirror: false, thorns: false, half: false, guardedLast: false, invincible: 0
     };
   }
 
   const pickOne = (rng, list) => list[Math.floor(rng() * list.length)];
   const snap = s => s.f.map(f => ({hp: f.hp, maxHp: f.maxHp, energy: f.energy, heals: f.heals,
-    atk10: f.atk10, holy10: f.holy10, multi: f.multi, shield: f.shield, mirror: f.mirror, thorns: f.thorns, half: f.half}));
+    atk10: f.atk10, holy10: f.holy10, multi: f.multi, shield: f.shield, mirror: f.mirror, thorns: f.thorns, half: f.half, invincible: f.invincible}));
   const say = (s, out, msg, fx) => out.push({msg, fx: fx || null, snap: snap(s)});
 
   function create(a, b){
-    return {f: [fighter(a), fighter(b)], turn: 0, over: false, winner: null, foeMove: "attack", hint: "", ability: null, last: 0};
+    return {f: [fighter(a), fighter(b)], turn: 0, over: false, winner: null, foeMove: "attack", hint: "", ability: null, last: 0, armorShown: 0, armorUsed: false};
   }
 
   const legal = (s, side) => {
@@ -80,6 +80,25 @@
     if(ids[spear] === "moses") say(s, out, `${f.name} 거룩력 ${number(f.raw.holy)}!!`);
   }
 
+  // 전신갑주(에베소서 6장): 내가 밀리고 있을 때 날아옵니다. 최대 두 번, 잡으면 끝.
+  function armorReady(s, rng){
+    const [me, foe] = s.f, mine = me.hp / me.maxHp, theirs = foe.hp / foe.maxHp;
+    if(s.over || s.armorUsed || s.armorShown >= 2 || mine > .55 || theirs - mine < .15) return false;
+    if((rng || Math.random)() >= .7) return false;
+    s.armorShown++;
+    return true;
+  }
+  function grabArmor(s){
+    const out = [], f = s.f[0];
+    if(s.over || s.armorUsed) return out;
+    s.armorUsed = true;
+    f.invincible = 2;
+    f.energy = COST;
+    say(s, out, `🛡️ ${f.name}이 하나님의 전신 갑주를 입었다! (에베소서 6:11)`, {side: 0, kind: "armor"});
+    say(s, out, "두 턴 동안 무적! 성령의 검으로 필살기 준비 완료!");
+    return out;
+  }
+
   function heal(s, side, amount, out, msg, kind){
     const f = s.f[side], got = Math.min(amount, f.maxHp - f.hp);
     f.hp += got;
@@ -90,6 +109,10 @@
   function choose(s, side, rng){
     const f = s.f[side], foe = s.f[1 - side], can = legal(s, side), r = rng();
     const special = can.includes("special"), counter = foe.mirror || foe.thorns;
+    if(foe.invincible){
+      if(can.includes("food") && f.hp < f.maxHp * .8) return "food";
+      return can.includes("praise") && rng() < .6 ? "praise" : "attack";
+    }
     if(counter && (rng() < .75 || (foe.mirror && f.atk10))){ // 거울·가시에는 공격을 피함
       if(special) return "special";
       if(can.includes("praise") && rng() < .6) return "praise";
@@ -141,6 +164,10 @@
   // 한 대 때리기. 방패·막기·반격을 여기서 처리합니다.
   function strike(s, side, base, kind, guard, rng, out){
     const f = s.f[side], foe = s.f[1 - side];
+    if(foe.invincible){
+      say(s, out, `✨ 전신갑주가 ${foe.name}을 지켰다!`, {side: 1 - side, kind: "block"});
+      return 0;
+    }
     if(foe.shield){
       foe.shield = false;
       say(s, out, `🛡️ ${foe.name}의 방패가 막았다!`, {side: 1 - side, kind: "block"});
@@ -153,6 +180,10 @@
     if(foe.half){ foe.half = false; dmg *= .5; }
     const raw = Math.min(dmg, foe.maxHp * CAP);
     const hurtBack = (amount, msg) => {
+      if(f.invincible){
+        say(s, out, `✨ 전신갑주가 되돌아온 피해를 막았다!`, {side, kind: "block"});
+        return;
+      }
       f.hp = Math.max(0, f.hp - amount);
       say(s, out, `${msg} ${f.name}에게 ${amount}!`, {side, kind: "hit", amount});
     };
@@ -168,9 +199,7 @@
     say(s, out, `${crit ? "💥 급소에 맞았다! " : ""}${foe.name}에게 ${dmg}의 피해!${guard ? " (막는 중)" : ""}`, {side: 1 - side, kind: "hit", amount: dmg, crit, guard});
     if(thorny) hurtBack(Math.max(1, Math.round(dmg * .5)), "🔥 가시에 찔렸다!");
     if(guard && kind === "special" && foe.hp > 0){
-      const back = Math.round(raw * (foe.blood === "AB형" ? .7 : .55));
-      f.hp = Math.max(0, f.hp - back);
-      say(s, out, `✨ 반격! ${foe.name}의 찬양이 필살기를 튕겨냈다! ${f.name}에게 ${back}!`, {side, kind: "hit", amount: back});
+      hurtBack(Math.round(raw * (foe.blood === "AB형" ? .7 : .55)), `✨ 반격! ${foe.name}의 찬양이 필살기를 튕겨냈다!`);
     }
     return dmg;
   }
@@ -252,10 +281,14 @@
       s.f.forEach(f => f.mirror = false);
       say(s, out, "🪞 거울 방패가 사라졌다");
     }
+    s.f.forEach(f => {
+      if(s.over || !f.invincible) return;
+      if(--f.invincible === 0) say(s, out, "전신갑주의 빛이 사라졌다");
+    });
     return out;
   }
 
-  const api = {create, startTurn, play, trigger, legal, choose, snap, ABILITIES, PAIRS, STYLES, COST, MOVES};
+  const api = {create, startTurn, play, trigger, armorReady, grabArmor, legal, choose, snap, ABILITIES, PAIRS, STYLES, COST, MOVES};
   if(typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonBattle = api;
 })(this);

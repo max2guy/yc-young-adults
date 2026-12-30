@@ -57,7 +57,8 @@
      "🪄 모세 10배 ↔ 🛡️ 믿음 방패 → 공격으로 방패 먼저 깨기",
      "📯 300용사 ↔ 🔥 가시 갑옷 → 창을 받았으면 필살기로",
      "🍞 만나(회복) ↔ 🐟 오병이어(기운 가득)",
-     "10배가 걸려도 한 번에 깎는 건 상대 체력의 65%까지"].forEach(t => list.appendChild(el("li", "", t)));
+     "10배가 걸려도 한 번에 깎는 건 상대 체력의 65%까지",
+     "🛡️ 밀리고 있으면 전신갑주가 날아와요. 누르면 2턴 무적 + 필살기 준비!"].forEach(t => list.appendChild(el("li", "", t)));
     const styles = el("p", "", "필살기 덤(MBTI): " + Object.entries(B.STYLES).map(([k, v]) => k + " " + v).join(" · "));
     const traits = el("p", "", "혈액형 특성: A 급소 2배 확률 · B 먹방 회복 더 많이 · O 덜 아픔 · AB 반격 강함");
     const ok = el("button", "bt-big", "알겠어요");
@@ -69,7 +70,36 @@
   function lock(on){
     document.body.style.overflow = on ? "hidden" : "";
   }
-  function stop(){ run++; if(skip) skip(); game = null; help.hidden = true; }
+  let armor = null; // 날아다니는 전신갑주 {node, timer}
+  function dropArmor(){
+    if(!armor) return;
+    clearTimeout(armor.timer);
+    armor.node.remove();
+    armor = null;
+  }
+  function flyArmor(){
+    dropArmor();
+    const btn = el("button", "bt-armor");
+    btn.type = "button";
+    btn.setAttribute("aria-label", "전신갑주 잡기");
+    const icon = el("span", "", "🛡️");
+    icon.setAttribute("aria-hidden", "true");
+    btn.append(icon, el("b", "", "전신갑주! 눌러!"));
+    btn.onclick = async e => {
+      e.stopPropagation();
+      if(!game || game.busy) return;
+      dropArmor();
+      game.busy = true;
+      if(await show(B.grabArmor(game.state))) ready();
+    };
+    game.ui.field.appendChild(btn);
+    FX.sound("appear");
+    armor = {node: btn, timer: setTimeout(()=>{
+      dropArmor();
+      if(game && !game.busy) game.ui.text.textContent = "전신갑주가 날아가 버렸다…";
+    }, 5500)};
+  }
+  function stop(){ run++; if(skip) skip(); dropArmor(); game = null; help.hidden = true; }
   function close(){ stop(); FX.music(null); box.hidden = true; lock(false); }
 
   function face(name, cls){
@@ -211,7 +241,8 @@
       ui.fill.style.background = ratio > .5 ? "#5CC66F" : ratio > .22 ? "#F3B63F" : "#EB5757";
       ui.num.textContent = `HP ${s.hp}/${s.maxHp}`;
       ui.energy.textContent = "기운 " + "●".repeat(s.energy) + "○".repeat(B.COST - s.energy);
-      const chips = [s.atk10 && "공격 ×10", s.holy10 && "거룩 ×10", s.multi && "연속", s.shield && "방패", s.mirror && "🪞거울", s.thorns && "🔥가시", s.half && "단단"].filter(Boolean);
+      ui.sprite.parentNode.classList.toggle("armored", s.invincible > 0);
+      const chips = [s.invincible && "✨무적 " + s.invincible, s.atk10 && "공격 ×10", s.holy10 && "거룩 ×10", s.multi && "연속", s.shield && "방패", s.mirror && "🪞거울", s.thorns && "🔥가시", s.half && "단단"].filter(Boolean);
       ui.chips.replaceChildren(...chips.map(c => el("span", "", c)));
     });
     const me = snap[0], f = state.f[0];
@@ -291,6 +322,12 @@
       FX.quake(field, true);
       FX.banner(field, "랜덤 능력 · 창과 방패!", fx.ids.map(id => B.ABILITIES[id][0]).join(" VS "), "power");
       game.ui.sides.forEach((s, i) => { move(s.sprite, "charge"); FX.burst(field, s.sprite, [B.ABILITIES[fx.ids[i]][0], "✨"], 6, 55); });
+    } else if(fx.kind === "armor"){
+      move(sprite, "charge");
+      FX.sound("armor");
+      FX.flash(field, "#FFE58A");
+      FX.banner(field, "하나님의", "전신 갑주!", "armor");
+      FX.burst(field, sprite, ["🛡️","⚔️","✨","⭐"], 14, 90);
     } else if(fx.kind === "sleep"){
       move(sprite, "doze");
       FX.sound("sleep");
@@ -351,6 +388,7 @@
     game.ui.text.textContent = `${game.state.f[0].name}, 무엇을 할까?`;
     game.ui.hint.textContent = game.state.hint;
     render(B.snap(game.state));
+    if(B.armorReady(game.state)) flyArmor();
   }
 
   async function turn(){
@@ -364,6 +402,7 @@
 
   async function act(move){
     if(!game || game.busy || !B.legal(game.state, 0).includes(move)) return;
+    dropArmor();
     game.busy = true;
     game.ui.hint.textContent = "";
     render(B.snap(game.state));

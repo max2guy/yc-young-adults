@@ -146,6 +146,8 @@
     sleep:[["triangle",500,160,0,.7,.14]],
     ko:[["square",600,60,0,.75,.07]],
     low:[["square",990,990,0,.09,.05], ["square",990,990,.18,.09,.05]],
+    appear:melody("C6 G6 E6 A6", .07, .1, .045),
+    armor:melody("G4 B4 D5 G5 F#5 A5 D6", .085, .2, .06).concat([["triangle",hz("G3"),hz("G3"),.5,.5,.13]]),
     win:melody("D5 F#5 A5 E5 G5 B5", .1, .13, .06).concat([["square",hz("F#5"),hz("F#5"),.64,.22,.06], ["square",hz("D6"),hz("D6"),.9,.7,.07], ["triangle",hz("D3"),hz("D3"),.9,.7,.14]]),
     lose:[["square",hz("E5"),hz("E5"),0,.24,.05], ["square",hz("D5"),hz("D5"),.28,.24,.05], ["square",hz("C5"),hz("C5"),.56,.24,.05], ["square",hz("G#4"),hz("G#4"),.84,.8,.05], ["triangle",hz("E3"),hz("E3"),.84,.8,.13]]
   };

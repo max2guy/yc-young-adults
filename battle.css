@@ -168,3 +168,18 @@
   .bt-back{margin-top:6px; height:28px;}
   .bt-stand{width:84px;}
 }
+
+/* 날아다니는 전신갑주 */
+.bt-armor{position:absolute; z-index:4; left:4px; top:8%; display:flex; flex-direction:column; align-items:center; gap:2px; width:104px; padding:4px 0; border:0; background:none; font-family:'Jua','Noto Sans KR',sans-serif; cursor:pointer; animation:btFlyX 2.6s ease-in-out infinite alternate, btFlyY 1.1s ease-in-out infinite alternate;}
+.bt-armor span{display:flex; align-items:center; justify-content:center; width:66px; height:66px; border:3px solid #fff; border-radius:50%; background:radial-gradient(circle,#FFF6B8,#FFC52E 65%,#E58A00); font-size:36px; box-shadow:0 0 0 3px #3A332E, 0 0 24px 10px rgba(255,205,60,.85);}
+.bt-armor span::before, .bt-armor span::after{content:"🪽"; position:absolute; top:14px; font-size:30px; animation:btWing .35s ease-in-out infinite alternate;}
+.bt-armor span::before{left:-4px; transform:scaleX(-1);}
+.bt-armor span::after{right:-4px;}
+.bt-armor b{padding:1px 8px; border-radius:999px; background:#3A332E; color:#FFE27A; font-weight:400; font-size:13px; white-space:nowrap;}
+.bt-stand.armored .bt-sprite{filter:drop-shadow(0 0 6px #FFD23A) drop-shadow(0 0 14px #FFB300);}
+.bt-stand.armored::after{content:"🛡️"; position:absolute; right:0; bottom:0; font-size:26px;}
+.fx.banner.armor{background:linear-gradient(90deg,#B7791F,#FFD85A,#B7791F); text-shadow:0 2px 0 #3A332E;}
+@keyframes btFlyX{from{left:2px;} to{left:calc(100% - 108px);}}
+@keyframes btFlyY{from{top:6%;} to{top:52%;}}
+@keyframes btWing{from{rotate:-14deg;} to{rotate:14deg;}}
+@media (prefers-reduced-motion:reduce){ .bt-armor{animation:none; left:calc(50% - 52px); top:36%;} .bt-armor span::before, .bt-armor span::after{animation:none;} }
