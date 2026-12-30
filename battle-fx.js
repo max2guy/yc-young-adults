@@ -1,6 +1,5 @@
-// 몬 배틀의 그림 · 이펙트 · 효과음. 여기서 innerHTML에 넣는 문자열은 모두 코드의 고정값입니다.
+// 몬 배틀의 이펙트 · 배경음 · 효과음. 여기서 innerHTML에 넣는 문자열은 모두 코드의 고정값입니다.
 (function(){
-  const COLORS = {"A형":["#FF8F87","#E56A62"], "B형":["#86B7F2","#5A8FD6"], "O형":["#FFCB52","#E0A52A"], "AB형":["#BF9CEB","#9A72D0"]};
   // 필살기마다 날아가는 그림
   const SPECIAL_ICONS = {
     INTJ:"✨", INTP:"⚖️", ENTJ:"🧱", ENTP:"🔥", INFJ:"💧", INFP:"💌", ENFJ:"🤗", ENFP:"🪨",
@@ -8,22 +7,120 @@
   };
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  // 이름으로 만든 얼굴(avatarSvg)에 몸통·팔다리를 달아 몬으로 만듭니다. 몸 색은 혈액형.
-  function mon(name, blood, animal){
-    const [body, dark] = COLORS[blood] || ["#C9C9BD","#A5A598"];
-    const head = avatarSvg(name).replace("<svg ", '<svg x="8" y="0" width="48" height="48" overflow="visible" ');
-    const belly = animal ? `<text x="32" y="62" text-anchor="middle" font-size="11">${animal}</text>` : "";
-    return `<svg viewBox="0 0 64 74" aria-hidden="true">`
-      + `<path d="M47 58q14 2 13-12q-3 8-13 6z" fill="${dark}"/>`                                   // 꼬리
-      + `<ellipse cx="22" cy="69" rx="8" ry="4.5" fill="${dark}"/><ellipse cx="42" cy="69" rx="8" ry="4.5" fill="${dark}"/>`
-      + `<path d="M17 50q-10 3-9 13q6-1 11-7z" fill="${dark}"/><path d="M47 50q10 3 9 13q-6-1-11-7z" fill="${dark}"/>`
-      + `<path d="M17 56c0-14 6-19 15-19s15 5 15 19c0 9-6 13-15 13s-15-4-15-13z" fill="${body}"/>`
-      + `<ellipse cx="32" cy="59" rx="9" ry="8" fill="#fff" opacity=".75"/>` + belly + head + `</svg>`;
+  // ── 소리: 음악 파일 없이 브라우저에서 만드는 8비트풍. 곡은 직접 지은 것입니다. ──
+  let audio = null, muted = false, noise = null;
+  try{ muted = localStorage.getItem("monbattle-muted") === "1"; }catch(e){}
+
+  const SEMITONE = {C:0, "C#":1, D:2, "D#":3, E:4, F:5, "F#":6, G:7, "G#":8, A:9, "A#":10, B:11};
+  const hz = name => {
+    const m = /^([A-G]#?)(\d)$/.exec(name);
+    return 440 * Math.pow(2, (12 * (+m[2] + 1) + SEMITONE[m[1]] - 69) / 12);
+  };
+  // "A4 - . C5" : 음 이름, -는 앞 음 늘이기, .는 쉼
+  function notes(text){
+    const out = [];
+    let last = null;
+    text.trim().split(/\s+/).forEach(token => {
+      if(token === "-" && last){ last.len++; out.push(null); return; }
+      last = token === "." ? null : {f: hz(token), len: 1};
+      out.push(last);
+    });
+    return out;
+  }
+  const octaves = (low, high, times) => Array(times).fill(low + " " + high).join(" ");
+
+  const TRACKS = {
+    // 대결: 빠른 단조
+    battle: {
+      bpm: 156,
+      lead: notes(`A4 . A4 C5 E5 - D5 C5   B4 . G4 B4 D5 - C5 B4   A4 . C5 E5 A5 - G5 E5   F5 E5 D5 C5 B4 - E5 -
+                   F5 - F5 E5 D5 - A4 -    E5 - E5 D5 C5 - G4 -    D5 F5 A5 - G#5 - E5 -   A5 . E5 . A4 B4 C5 D5`),
+      bass: notes([octaves("A2","A3",4), octaves("G2","G3",4), octaves("A2","A3",4), octaves("F2","F3",2) + " " + octaves("E2","E3",2),
+                   octaves("D2","D3",4), octaves("C3","C4",4), octaves("D2","D3",2) + " " + octaves("E2","E3",2), octaves("A2","A3",2) + " " + octaves("G2","G3",2)].join(" ")),
+      drums: "khshkksh"
+    },
+    // 고르기·대결 준비: 가볍게
+    ready: {
+      bpm: 118,
+      lead: notes(`C5 . E5 . G5 - E5 .   F5 . A5 . G5 - - .   E5 . C5 . D5 E5 F5 .   D5 - B4 . C5 - - .`),
+      bass: notes(`C3 . G3 . C3 . G3 .   F2 . C3 . F2 . C3 .   A2 . E3 . A2 . E3 .    G2 . D3 . G2 . D3 .`),
+      drums: "k.h.s.h."
+    }
+  };
+
+  function tone(out, type, from, to, at, length, volume){
+    const osc = audio.createOscillator(), gain = audio.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(from, at);
+    if(to !== from) osc.frequency.exponentialRampToValueAtTime(to, at + length);
+    gain.gain.setValueAtTime(volume, at);
+    gain.gain.setValueAtTime(volume, at + length * .7);
+    gain.gain.exponentialRampToValueAtTime(.001, at + length);
+    osc.connect(gain);
+    gain.connect(out);
+    osc.start(at);
+    osc.stop(at + length + .02);
+  }
+  // 북·타격음에 쓰는 '치직' 소리
+  function hiss(out, at, length, volume, cutoff){
+    if(!noise){
+      noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate);
+      const data = noise.getChannelData(0);
+      let value = 0;
+      for(let i = 0; i < data.length; i++){
+        if(i % 4 === 0) value = Math.random() * 2 - 1; // 거칠게: 옛날 게임기 느낌
+        data[i] = value;
+      }
+    }
+    const source = audio.createBufferSource(), filter = audio.createBiquadFilter(), gain = audio.createGain();
+    source.buffer = noise;
+    filter.type = "highpass";
+    filter.frequency.value = cutoff;
+    gain.gain.setValueAtTime(volume, at);
+    gain.gain.exponentialRampToValueAtTime(.001, at + length);
+    source.connect(filter);
+    filter.connect(gain);
+    gain.connect(out);
+    source.start(at, Math.random() * .5, length + .02);
   }
 
-  // ── 효과음: 파일 없이 브라우저에서 만듭니다. ──
-  let audio = null, muted = false;
-  try{ muted = localStorage.getItem("monbattle-muted") === "1"; }catch(e){}
+  // 배경음 반복
+  const bgm = {name: null, timer: 0, out: null, step: 0, next: 0};
+  function halt(){
+    clearInterval(bgm.timer);
+    bgm.timer = 0;
+    if(bgm.out){ bgm.out.disconnect(); bgm.out = null; }
+  }
+  function play(){
+    halt();
+    const track = TRACKS[bgm.name];
+    if(!track || muted || !audio || document.hidden) return;
+    const beat = 60 / track.bpm / 2;
+    bgm.out = audio.createGain();
+    bgm.out.connect(audio.destination);
+    bgm.step = 0;
+    bgm.next = audio.currentTime + .08;
+    bgm.timer = setInterval(()=>{
+      if(bgm.next < audio.currentTime) bgm.next = audio.currentTime;
+      while(bgm.next < audio.currentTime + .3){
+        const i = bgm.step % track.lead.length, lead = track.lead[i], bass = track.bass[i], drum = track.drums[i % track.drums.length];
+        if(lead) tone(bgm.out, "square", lead.f, lead.f, bgm.next, beat * lead.len * .92, .032);
+        if(bass) tone(bgm.out, "triangle", bass.f, bass.f, bgm.next, beat * bass.len * .85, .09);
+        if(drum === "k") tone(bgm.out, "triangle", 150, 45, bgm.next, .09, .16);
+        if(drum === "s") hiss(bgm.out, bgm.next, .09, .07, 1200);
+        if(drum === "h") hiss(bgm.out, bgm.next, .03, .035, 6000);
+        bgm.step++;
+        bgm.next += beat;
+      }
+    }, 60);
+  }
+  function music(name){
+    if(bgm.name === name && (bgm.timer || !name)) return;
+    bgm.name = name;
+    play();
+  }
+  document.addEventListener("visibilitychange", ()=> document.hidden ? halt() : play());
+
   function unlock(){
     if(muted) return;
     try{
@@ -31,41 +128,40 @@
       if(audio.state === "suspended") audio.resume();
     }catch(e){ audio = null; }
   }
-  // [시작 음, 끝 음, 길이, 시작 시각, 파형]
+
+  // 효과음: [파형, 시작 음, 끝 음, 시작 시각, 길이, 크기] 또는 ["noise", 거르는 높이, 0, 시작, 길이, 크기]
+  const melody = (list, gap, length, volume) => list.split(" ").map((n, i) => ["square", hz(n), hz(n), i * gap, length, volume]);
   const SOUNDS = {
-    tap:[[520,760,.07,0,"square"]],
-    start:[[330,330,.1,0,"square"],[440,440,.1,.11,"square"],[660,660,.25,.22,"square"]],
-    lunge:[[220,520,.14,0,"triangle"]],
-    hit:[[180,60,.18,0,"sawtooth"]],
-    crit:[[900,200,.12,0,"square"],[160,40,.28,.08,"sawtooth"]],
-    special:[[200,1200,.55,0,"sawtooth"],[400,1600,.45,.12,"triangle"]],
-    praise:[[523,523,.14,0,"sine"],[659,659,.14,.13,"sine"],[784,784,.3,.26,"sine"]],
-    block:[[1200,900,.1,0,"square"],[800,800,.12,.06,"triangle"]],
-    heal:[[440,880,.18,0,"sine"],[660,1320,.22,.14,"sine"]],
-    item:[[784,1046,.1,0,"square"],[1046,1568,.16,.1,"square"]],
-    power:[[120,480,.3,0,"sawtooth"],[480,960,.3,.22,"square"]],
-    sleep:[[400,180,.6,0,"sine"]],
-    ko:[[440,110,.7,0,"triangle"]],
-    win:[[523,523,.12,0,"square"],[659,659,.12,.13,"square"],[784,784,.12,.26,"square"],[1046,1046,.4,.39,"square"]]
+    tap:[["square",880,880,0,.05,.05]],
+    start:melody("E4 A4 C5 E5 A5", .07, .1, .06),
+    lunge:[["square",180,720,0,.14,.06]],
+    hit:[["noise",500,0,0,.16,.22], ["square",220,70,0,.14,.07]],
+    crit:[["noise",250,0,0,.34,.3], ["square",900,200,0,.1,.07], ["square",180,45,.09,.28,.09]],
+    special:melody("C4 E4 G4 C5 E5 G5 C6 G5 C6", .055, .09, .055),
+    praise:melody("C5 E5 G5 C6", .11, .22, .05),
+    block:[["square",1400,1400,0,.05,.06], ["square",900,900,.06,.12,.06]],
+    heal:melody("G4 C5 E5 G5 C6 E6", .065, .12, .045),
+    item:melody("B5 E6", .09, .2, .055),
+    power:[["square",110,880,0,.42,.07], ["square",220,1760,.2,.34,.05], ["noise",3000,0,.4,.2,.12]],
+    sleep:[["triangle",500,160,0,.7,.14]],
+    ko:[["square",600,60,0,.75,.07]],
+    low:[["square",990,990,0,.09,.05], ["square",990,990,.18,.09,.05]],
+    win:melody("C5 C5 C5 C5", .11, .09, .06).concat([["square",hz("G#4"),hz("G#4"),.48,.3,.06], ["square",hz("A#4"),hz("A#4"),.8,.3,.06], ["square",hz("C5"),hz("C5"),1.12,.7,.07], ["triangle",hz("C3"),hz("C3"),1.12,.7,.14]]),
+    lose:[["square",hz("E5"),hz("E5"),0,.24,.05], ["square",hz("D5"),hz("D5"),.28,.24,.05], ["square",hz("C5"),hz("C5"),.56,.24,.05], ["square",hz("G#4"),hz("G#4"),.84,.8,.05], ["triangle",hz("E3"),hz("E3"),.84,.8,.13]]
   };
   function sound(name){
     if(muted || !audio || !SOUNDS[name]) return;
-    SOUNDS[name].forEach(([from, to, length, at, type])=>{
-      const t = audio.currentTime + at, osc = audio.createOscillator(), gain = audio.createGain();
-      osc.type = type;
-      osc.frequency.setValueAtTime(from, t);
-      osc.frequency.exponentialRampToValueAtTime(to, t + length);
-      gain.gain.setValueAtTime(type === "sine" || type === "triangle" ? .14 : .05, t);
-      gain.gain.exponentialRampToValueAtTime(.001, t + length);
-      osc.connect(gain).connect(audio.destination);
-      osc.start(t);
-      osc.stop(t + length);
+    const now = audio.currentTime;
+    SOUNDS[name].forEach(([type, from, to, at, length, volume])=>{
+      if(type === "noise") hiss(audio.destination, now + at, length, volume, from);
+      else tone(audio.destination, type, from, to, now + at, length, volume);
     });
   }
   function toggleMute(){
     muted = !muted;
     try{ localStorage.setItem("monbattle-muted", muted ? "1" : "0"); }catch(e){}
-    unlock();
+    if(muted) halt();
+    else { unlock(); play(); }
     return muted;
   }
 
@@ -135,5 +231,5 @@
     animate(n, [{transform: "translateX(-105%)"}, {transform: "translateX(0)", offset: .18}, {transform: "translateX(0)", offset: .82}, {transform: "translateX(105%)"}], 1100);
   }
 
-  window.MonFx = {mon, sound, unlock, toggleMute, isMuted: ()=> muted, burst, fly, rise, flash, quake, banner, SPECIAL_ICONS};
+  window.MonFx = {sound, music, unlock, toggleMute, isMuted: ()=> muted, burst, fly, rise, flash, quake, banner, SPECIAL_ICONS};
 })();

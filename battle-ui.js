@@ -39,8 +39,7 @@
       praise: String(d.praise || "").trim(), food: String(d.food || "").trim(),
       special: Object.prototype.hasOwnProperty.call(SPECIAL_MOVES, mbti) ? SPECIAL_MOVES[mbti] : "",
       raw: {hp: v[0], atk: v[1], spd: v[2], def: v[3], holy: v[4]},
-      face: String(d.name || "(이름 없음)"),
-      animal: (ZODIAC.find(z => z[0] === zodiacOf(d.birthday)) || [])[1] || ""
+      face: String(d.name || "(이름 없음)")
     };
   }
 
@@ -67,7 +66,7 @@
     document.body.style.overflow = on ? "hidden" : "";
   }
   function stop(){ run++; if(skip) skip(); game = null; help.hidden = true; }
-  function close(){ stop(); box.hidden = true; lock(false); }
+  function close(){ stop(); FX.music(null); box.hidden = true; lock(false); }
 
   function face(name, cls){
     const art = el("div", cls);
@@ -77,6 +76,7 @@
   }
 
   function chooser(title, people, onPick, random){
+    FX.music("ready");
     body.className = "bt-body pick";
     const grid = el("div", "bt-grid");
     const add = (node, label, fn) => {
@@ -107,12 +107,13 @@
   function versus(mine, foe){
     stop();
     const pair = [info(mine), info(foe)];
+    FX.music("ready");
     body.className = "bt-body vs";
     const stage = el("div", "bt-vs");
     pair.forEach((m, i)=>{
       const card = el("div", "bt-vs-card " + (i ? "foe" : "me"));
       const art = el("div", "bt-vs-art");
-      art.innerHTML = FX.mon(m.face, m.blood, m.animal);
+      art.innerHTML = avatarSvg(m.face); // 이름으로 만든 고정 그림(얼굴만)
       card.append(art, el("b", "", m.name), el("small", "", "⚡ " + (m.special || "힘껏 외치기")));
       stage.appendChild(card);
     });
@@ -149,7 +150,7 @@
     line.append(num, energy);
     hud.append(el("div", "bt-name", f.name), bar, line, chips);
     const sprite = el("div", "bt-sprite");
-    sprite.innerHTML = FX.mon(f.face, f.blood, f.animal);
+    sprite.innerHTML = avatarSvg(f.face);
     sprite.setAttribute("aria-hidden", "true");
     const stand = el("div", "bt-stand");
     stand.appendChild(sprite);
@@ -162,9 +163,10 @@
     stop();
     const a = info(mine), b = info(foe);
     const state = B.create(a, b);
-    [a, b].forEach((m, i) => { state.f[i].face = m.face; state.f[i].animal = m.animal; });
+    [a, b].forEach((m, i) => state.f[i].face = m.face);
     FX.unlock();
     FX.sound("start");
+    FX.music("battle");
     body.className = "bt-body arena";
     const field = el("div", "bt-field");
     const sides = [side("me", state.f[0]), side("foe", state.f[1])];
@@ -357,7 +359,10 @@
   async function turn(){
     game.busy = true;
     game.ui.hint.textContent = "";
-    if(await show(B.startTurn(game.state))) ready();
+    if(!await show(B.startTurn(game.state))) return;
+    const me = game.state.f[0];
+    if(me.hp < me.maxHp * .22) FX.sound("low"); // 위험 신호
+    ready();
   }
 
   async function use(index){
@@ -383,8 +388,9 @@
     ui.hint.textContent = `${state.turn}턴 만에 끝났어요.`;
     const winner = ui.sides[state.winner].sprite;
     move(winner, "hop");
+    FX.music(null);
+    FX.sound(state.winner === 0 ? "win" : "lose");
     if(state.winner === 0){
-      FX.sound("win");
       FX.burst(ui.field, winner, ["🎉","✨","🎊","⭐"], 16, 150);
     }
     const end = el("div", "bt-end");
@@ -400,6 +406,7 @@
 
   // key를 주면 그 사람을 내 몬으로 골라 둡니다.
   function open(key){
+    FX.unlock(); // 누른 순간에 소리를 켤 수 있습니다.
     writeHelp();
     help.hidden = true;
     box.hidden = false;
