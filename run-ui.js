@@ -85,7 +85,7 @@
     hero.append(faceNode(p.key, String(p.data.name || "(이름 없음)"), "bt-face"), drop);
     const guide = el("ul", "run-guide");
     [`${blood} 방울만 먹어요. 기운이 차서 계속 달려요`, "다른 혈액형 방울이나 장애물(바위·가시·까마귀·불·구덩이·번개구름)에 닿으면 ❤️ -1", "❤️ 3개, 기운이 다 떨어져도 끝!",
-     "⬆️ 점프(두 번까지) · ⬇️ 슬라이드(꾹)", "📖 성경책은 생명 회복·추가 (최대 5개), 🛡️ 전신갑주는 잠시 무적"].forEach(t => guide.appendChild(el("li", "", t)));
+     "⬆️ 점프(두 번까지) · ⬇️ 슬라이드(꾹)", "📖 성경책은 잃은 생명 회복 (최대 3개), 🛡️ 전신갑주는 잠시 무적"].forEach(t => guide.appendChild(el("li", "", t)));
     const go = el("button", "bt-start", "🏃 달리기 시작!");
     go.type = "button";
     go.onclick = ()=> start(p, blood);
@@ -180,7 +180,7 @@
     else if(e.type === "bible"){
       FX.sound("heal");
       spark("❤️", e.x, e.y, 5);
-      game.note = {text: e.full ? "생명이 가득해요 (5개)" : "말씀으로 생명 +1", left: 1.2};
+      game.note = {text: e.full ? "생명이 가득해요" : "말씀으로 생명 +1", left: 1.2};
     }
     else if(e.type === "armor"){ FX.sound("armor"); spark("⭐", e.x, e.y, 8); game.note = {text: "전신갑주! 무적!", left: 1.6}; }
     else if(e.type === "section"){

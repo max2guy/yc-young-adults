@@ -5,7 +5,7 @@
   const W = 360, H = 360, RUNNER_X = 58, RUNNER_W = 40, STAND = 46, SLIDE = 24;
   const GRAVITY = 1900, JUMP = 620, DOUBLE = 540;
   const BLOODS = ["A형", "B형", "O형", "AB형"];
-  const MAX_HEARTS = 5, TOP_SPEED = 420;
+  const MAX_HEARTS = 3, TOP_SPEED = 420;
 
   // 물건 종류별 크기
   const SIZE = {own:[24,28], other:[24,28], rock:[30,32], thorn:[28,66], bar:[40,300], bird:[34,24], roller:[34,34],
@@ -97,8 +97,8 @@
       s.nextX += width;
       // 조각 사이 간격은 가장 빠를 때도 내려설 수 있게
       const gap = 190 + Math.floor(rand(s) * 70);
-      if(s.chunk % 7 === 4) add(s, [item("bible", 0, 40 + Math.floor(rand(s) * 3) * 30)], s.nextX + gap / 2);
-      if(s.chunk % 13 === 8) add(s, [item("armor", 0, 80)], s.nextX + gap / 2);
+      if(s.chunk % 20 === 12 && s.hearts < MAX_HEARTS) add(s, [item("bible", 0, 40 + Math.floor(rand(s) * 3) * 30)], s.nextX + gap / 2);
+      if(s.chunk % 33 === 25) add(s, [item("armor", 0, 80)], s.nextX + gap / 2);
       s.nextX += gap;
     }
   }
@@ -152,7 +152,7 @@
           o.gone = true; s.drops++; s.energy = Math.min(100, s.energy + 4.5);
           out.push({type: "drop", x: o.x, y: o.y});
         } else if(o.type === "bible"){
-          // 성경책: 생명 회복·추가(최대 5개)
+          // 성경책: 생명 회복(최대 3개)
           const full = s.hearts >= MAX_HEARTS;
           o.gone = true; s.hearts = Math.min(MAX_HEARTS, s.hearts + 1);
           out.push({type: "bible", x: o.x, y: o.y, full});
