@@ -48,6 +48,27 @@
                    octaves("C3","G3",4), octaves("G2","D3",4), octaves("A2","E3",2) + " " + octaves("E2","B2",2), octaves("G2","D3",2) + " " + octaves("C3","G3",2)].join(" ")),
       drums: "khshkhsk"
     },
+    // 노아의 방주: 물결처럼 느긋하게
+    ark: {
+      bpm: 108,
+      lead: notes(`F4 . A4 C5 . A4 G4 .   A#4 . A4 F4 . G4 C4 .   D5 . C5 A4 . F4 A4 .   G4 . A4 G4 F4 - - .`),
+      bass: notes(`F2 . C3 . F2 . C3 .    A#2 . F3 . C3 . G3 .    D3 . A3 . F2 . C3 .    C3 . G3 . F2 . C3 .`),
+      drums: "k...h..."
+    },
+    // 열두 달 케이크: 콩콩 뛰는 느낌
+    cake: {
+      bpm: 134,
+      lead: notes(`D5 F#5 . D5 B4 . A4 .   G4 B4 . D5 E5 . C#5 .   D5 . A4 F#5 . E5 D5 .   B4 . C#5 E5 D5 - - .`),
+      bass: notes(`D3 . A3 . G2 . D3 .     G2 . D3 . A2 . E3 .      D3 . A3 . B2 . F#3 .     A2 . E3 . D3 . A3 .`),
+      drums: "k.hsk.hs"
+    },
+    // 결맹 드림팀: 씩씩한 걸음
+    team: {
+      bpm: 116,
+      lead: notes(`G4 . B4 D5 . B4 E5 .   C5 . B4 A4 . C5 D5 .   B4 . E5 G5 . F#5 D5 .   A4 . C5 B4 G4 - - .`),
+      bass: notes(`G2 . D3 . E3 . B2 .     C3 . G3 . D3 . A3 .     E3 . B3 . B2 . F#3 .     D3 . A3 . G2 . D3 .`),
+      drums: "k.h.s.hh"
+    },
     // 고르기·대결 준비: 가볍게
     ready: {
       bpm: 118,

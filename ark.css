@@ -1,0 +1,60 @@
+/* 노아의 방주 (화면 틀과 버튼은 battle.css, run.css를 함께 씁니다) */
+.ark .bt-body.pick > .bt-start{display:block; width:calc(100% - 6px); margin:14px 3px 8px;}
+.ark .bt-body.pick > .bt-back{display:block; margin:0 auto;}
+
+/* 처음 화면 그림: 무지개와 작은 방주 */
+.ark-art{position:relative; height:112px; overflow:hidden; border-radius:18px; background:linear-gradient(180deg,#8FCBF2,#E2F5FF);}
+.ark-art span{position:absolute; left:50%; transform:translateX(-50%); white-space:nowrap;}
+.ark-art-bow{top:8px; width:220px; height:220px; border-radius:50%; background:radial-gradient(closest-side,transparent 70%,#A77BE8 71% 75%,#5AA9F0 75% 80%,#66CF7E 80% 85%,#FFD84A 85% 90%,#FF9D45 90% 95%,#FF6B6B 95% 99%,transparent 100%); opacity:.85;}
+.ark-art-crew{bottom:40px; font-size:30px; animation:arkBob 2.4s ease-in-out infinite;}
+.ark-art-hull{bottom:10px; width:190px; height:34px; border:3px solid #5E3718; border-radius:6px 6px 60px 60px; background:repeating-linear-gradient(180deg,#A96C3B 0 9px,#8C5329 9px 11px); animation:arkBob 2.4s ease-in-out infinite;}
+.ark-art-sea{bottom:-9px; font-size:30px; letter-spacing:8px;}
+@keyframes arkBob{50%{translate:0 -4px;}}
+.ark-chain{margin:0 0 6px; text-align:center; font-size:15px; line-height:1.8; word-break:break-all;}
+.ark-grid{grid-template-columns:repeat(4,1fr); gap:7px;}
+.ark-grid .bt-pick{padding:7px 2px 6px;}
+.ark-grid .bt-pick.on{border-color:#D9A011; background:#FFF1B8; box-shadow:0 0 0 3px #D9A011;}
+.ark-face{font-size:28px; line-height:1.15;}
+
+/* 게임 화면 */
+.ark .bt-body.ark-play{background:#3F7DB0; touch-action:none; -webkit-touch-callout:none; overflow:hidden;}
+.ark-hud{flex:none; display:grid; grid-template-columns:1fr auto auto; gap:8px; padding:5px 10px; background:#5E3718; color:#fff;}
+.ark-cell{display:flex; align-items:center; gap:6px; min-width:0; padding:2px 10px; border-radius:999px; background:rgba(255,255,255,.14);}
+.ark-cell small{font-size:12px; opacity:.8;}
+.ark-cell strong{font-weight:400; font-size:21px; color:#FFE27A; font-variant-numeric:tabular-nums;}
+.ark-next{width:34px; height:34px;}
+.ark-best{min-width:30px; font-size:25px; line-height:34px; text-align:center;}
+.ark-stage{position:relative; flex:1 1 0; min-height:0; touch-action:none; cursor:pointer;}
+.ark-canvas{position:absolute; left:0; top:0; width:100%; height:100%; touch-action:none;}
+.ark-layer{position:absolute; inset:0; overflow:hidden; pointer-events:none;}
+.ark-dove{position:relative; flex:none; overflow:hidden; height:50px; margin:6px 10px 8px; padding:0 8px; border:3px solid #fff; border-radius:16px; background:#6B5A4A; color:#fff; font:400 16px 'Jua','Noto Sans KR',sans-serif; text-shadow:0 1px 0 rgba(0,0,0,.45); white-space:nowrap; touch-action:none; cursor:pointer;}
+.ark-dove i{position:absolute; left:0; top:0; bottom:0; width:0; background:#4F93C9; transition:width .3s;}
+.ark-dove span{position:relative;}
+.ark-dove:disabled{cursor:default; border-color:rgba(255,255,255,.45);}
+.ark-dove:not(:disabled) i{background:linear-gradient(90deg,#2FA8F5,#2FCB76);}
+.ark-dove:not(:disabled){animation:arkCall .9s ease-in-out infinite;}
+.ark-dove:not(:disabled):active{transform:translateY(2px);}
+@keyframes arkCall{50%{box-shadow:0 0 14px 4px rgba(255,226,122,.9); border-color:#FFE27A;}}
+
+/* 무지개 */
+.ark-rainbow{position:absolute; inset:0; animation:arkFade 4.2s ease both;}
+.ark-rainbow i{position:absolute; left:50%; top:6%; width:150%; aspect-ratio:1; transform:translateX(-50%); border-radius:50%; background:radial-gradient(closest-side,transparent 68%,rgba(167,123,232,.85) 69% 74%,rgba(90,169,240,.85) 74% 79%,rgba(102,207,126,.85) 79% 84%,rgba(255,216,74,.85) 84% 89%,rgba(255,157,69,.85) 89% 94%,rgba(255,107,107,.85) 94% 99%,transparent 100%); clip-path:inset(0 0 52% 0); animation:arkRise 1s cubic-bezier(.2,1.3,.4,1) both;}
+.ark-rainbow-card{position:absolute; left:14px; right:14px; top:36%; padding:10px 12px; border:3px solid #fff; border-radius:18px; background:rgba(62,44,92,.93); color:#fff; text-align:center; word-break:keep-all; box-shadow:0 8px 22px rgba(0,0,0,.35);}
+.ark-rainbow-card b{display:block; font-weight:400; font-size:21px; color:#FFE27A;}
+.ark-rainbow-card p{margin:5px 0 0; font-size:13px; line-height:1.6;}
+.ark-full{position:absolute; left:16px; right:16px; top:42%; padding:14px 10px; border:3px solid #fff; border-radius:18px; background:rgba(94,55,24,.95); color:#fff; font-size:23px; text-align:center; animation:arkPop .4s cubic-bezier(.2,1.8,.4,1) both;}
+@keyframes arkFade{0%{opacity:0;} 6%,85%{opacity:1;} 100%{opacity:0;}}
+@keyframes arkRise{from{translate:0 60px; scale:.7;}}
+@keyframes arkPop{from{transform:scale(.4); opacity:0;}}
+
+/* 결과 */
+.ark-result-face{margin:0 auto; width:116px; height:116px; border:5px solid #D9A011; border-radius:50%; background:#FFF1B8; font-size:68px; line-height:106px; text-align:center; animation:arkPop .5s cubic-bezier(.2,1.8,.4,1) both;}
+.ark-nick{margin:8px 0 2px; text-align:center; font-size:17px;}
+
+@media (max-height:600px){
+  .ark-dove{height:42px; margin:4px 10px 5px;}
+  .ark-hud{padding:3px 10px;}
+}
+@media (prefers-reduced-motion:reduce){
+  .ark-art-crew, .ark-art-hull, .ark-dove, .ark-rainbow i, .ark-full, .ark-result-face{animation:none !important;}
+}

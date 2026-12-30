@@ -201,6 +201,9 @@
 </style>
 <link rel="stylesheet" href="battle.css?v=12">
 <link rel="stylesheet" href="run.css?v=7">
+<link rel="stylesheet" href="ark.css?v=1">
+<link rel="stylesheet" href="cake.css?v=1">
+<link rel="stylesheet" href="team.css?v=1">
 <script>
   // 돌아가기 버튼은 자료실에서 들어온 경우(?from=hub)에만 보입니다.
   if(new URLSearchParams(location.search).get("from") === "hub") document.documentElement.classList.add("from-hub");
@@ -267,8 +270,23 @@
       <small>같은 피를 먹고, 함께 달려라!</small>
     </button>
     <div class="groups" id="view-mbti" hidden></div>
+    <button type="button" class="battle-open run-open team-open" id="team-open" hidden>
+      <i aria-hidden="true">✨</i><i aria-hidden="true">🧩</i><i aria-hidden="true">🤝</i><i aria-hidden="true">✨</i>
+      <b>🧩 결맹 드림팀</b>
+      <small>서로 다른 셋이 모이면 강하다!</small>
+    </button>
     <div class="groups" id="view-zodiac" hidden></div>
+    <button type="button" class="battle-open run-open ark-open" id="ark-open" hidden>
+      <i aria-hidden="true">✨</i><i aria-hidden="true">🕊️</i><i aria-hidden="true">🌈</i><i aria-hidden="true">✨</i>
+      <b>🚢 노아의 방주</b>
+      <small>둘씩 둘씩, 방주를 채워라!</small>
+    </button>
     <div class="groups" id="view-month" hidden></div>
+    <button type="button" class="battle-open run-open cake-open" id="cake-open" hidden>
+      <i aria-hidden="true">✨</i><i aria-hidden="true">🕯️</i><i aria-hidden="true">🍓</i><i aria-hidden="true">✨</i>
+      <b>🎂 열두 달 케이크</b>
+      <small>톡! 눌러서 열두 층 쌓기</small>
+    </button>
     <div class="groups" id="view-town" hidden></div>
     <button type="button" class="battle-open" id="battle-open" hidden>
       <i aria-hidden="true">✨</i><i aria-hidden="true">⭐</i><i aria-hidden="true">💥</i><i aria-hidden="true">✨</i>
@@ -1222,6 +1240,9 @@ function showView(name){
   ["list","blood","mbti","zodiac","month","town"].forEach(view => $("view-" + view).hidden = view !== name);
   $("battle-open").hidden = name !== "town"; // 몬 배틀 버튼은 출몰지역 맨 아래
   $("run-open").hidden = name !== "blood"; // 혈맹 런 버튼은 혈맹 맨 아래
+  $("team-open").hidden = name !== "mbti";
+  $("ark-open").hidden = name !== "zodiac";
+  $("cake-open").hidden = name !== "month";
   document.querySelectorAll("[data-view]").forEach(tab => tab.setAttribute("aria-selected", tab.dataset.view === name));
 }
 document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=> showView(funView = tab.dataset.view));
@@ -1471,9 +1492,16 @@ if(inKakao && !kakaoAndroid){
 }
 </script>
 <script src="battle.js?v=8"></script>
-<script src="battle-fx.js?v=10"></script>
+<script src="battle-fx.js?v=11"></script>
 <script src="battle-ui.js?v=12"></script>
 <script src="run.js?v=7"></script>
 <script src="run-ui.js?v=7"></script>
+<script src="mini.js?v=1"></script>
+<script src="ark.js?v=1"></script>
+<script src="ark-ui.js?v=1"></script>
+<script src="cake.js?v=1"></script>
+<script src="cake-ui.js?v=1"></script>
+<script src="team.js?v=1"></script>
+<script src="team-ui.js?v=1"></script>
 </body>
 </html>
