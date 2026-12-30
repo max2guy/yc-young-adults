@@ -4,18 +4,20 @@
   const MOVES = ["attack", "special", "praise", "food"];
   const COST = 3;            // 필살기에 필요한 기운
   const CAP = .65;           // 한 번에 깎을 수 있는 최대 체력 비율
-  const ITEM_MAX = 2;
 
-  // [그림, 이름, 설명]
-  const ITEMS = {
-    samson:  ["💪", "삼손의 머리카락", "다음 공격의 공격력 10배"],
-    moses:   ["🪄", "모세의 지팡이", "다음 필살기의 거룩력 10배 + 기운 가득"],
-    gideon:  ["📯", "기드온 300용사", "다음 공격이 3~5번 연속 공격"],
-    manna:   ["🍞", "만나", "체력 40% 회복"],
-    shield:  ["🛡️", "믿음의 방패", "다음에 받는 피해를 한 번 막음"],
-    jericho: ["🎺", "여리고 나팔", "상대의 방패·강화를 부수고 기운을 0으로"],
-    nap:     ["😴", "유두고의 졸음", "상대가 이번 턴에 졸아요"]
+  // 랜덤 능력: 한쪽은 "창", 다른 쪽은 그것을 받아치는 "방패"를 받습니다. [그림, 짧은 이름, 설명, 받은 사람이 할 일]
+  const ABILITIES = {
+    samson: ["💪", "삼손 10배",  "다음 공격의 공격력 10배",            "거울은 이번 턴뿐! 참았다가 때려요"],
+    mirror: ["🪞", "거울 방패",  "이번 턴, 상대의 공격을 막고 되돌려 줌", "이번 턴만! 상대가 때리면 튕겨내요"],
+    moses:  ["🪄", "모세 10배",  "다음 필살기의 거룩력 10배 + 기운 가득", "공격으로 방패 먼저 깨기!"],
+    shield: ["🛡️", "믿음 방패",  "다음 피해를 한 번 막음",             "한 번은 안전해요"],
+    gideon: ["📯", "300용사",    "다음 공격이 3~5번 연속",             "가시가 무서우면 필살기로!"],
+    thorns: ["🔥", "가시 갑옷",  "공격받으면 덜 아프고 되돌려 줌",     "상대가 때리면 따가워요"],
+    manna:  ["🍞", "만나",       "체력 35% 회복",                      "든든하게 회복했어요"],
+    loaves: ["🐟", "오병이어",   "기운 가득",                          "필살기를 바로 쓸 수 있어요"]
   };
+  const PAIRS = [["samson","mirror"], ["moses","shield"], ["gideon","thorns"], ["manna","loaves"]];
+  const clearBuffs = f => { f.atk10 = f.holy10 = f.multi = f.shield = f.mirror = f.thorns = false; };
   // 필살기의 덤 효과(MBTI 앞뒤 글자 묶음)
   const STYLES = {
     NT: "상대의 강화를 지움", NF: "준 피해의 35%만큼 회복", SJ: "다음 피해 절반", SP: "3번 나눠 때림"
@@ -36,29 +38,18 @@
       holy: 112 + 16 * norm(raw.holy, 0, 1500),
       tough: 1 - .07 * norm(raw.def, 101, 1231),
       spd: norm(raw.spd, 0, 9999),   // 먼저 때릴 확률 10~90%
-      energy: 1, heals: 3, items: [],
-      atk10: false, holy10: false, multi: false, shield: false, half: false, sleep: false, guardedLast: false
+      energy: 1, heals: 3,
+      atk10: false, holy10: false, multi: false, shield: false, mirror: false, thorns: false, half: false, guardedLast: false
     };
   }
 
   const pickOne = (rng, list) => list[Math.floor(rng() * list.length)];
-  const snap = s => s.f.map(f => ({hp: f.hp, maxHp: f.maxHp, energy: f.energy, heals: f.heals, items: f.items.slice(),
-    atk10: f.atk10, holy10: f.holy10, multi: f.multi, shield: f.shield, half: f.half, sleep: f.sleep}));
+  const snap = s => s.f.map(f => ({hp: f.hp, maxHp: f.maxHp, energy: f.energy, heals: f.heals,
+    atk10: f.atk10, holy10: f.holy10, multi: f.multi, shield: f.shield, mirror: f.mirror, thorns: f.thorns, half: f.half}));
   const say = (s, out, msg, fx) => out.push({msg, fx: fx || null, snap: snap(s)});
 
-  function giveItem(s, side, rng, out){
-    const f = s.f[side];
-    if(f.items.length >= ITEM_MAX) return;
-    const id = pickOne(rng, Object.keys(ITEMS));
-    f.items.push(id);
-    say(s, out, `🎁 ${f.name}에게 「${ITEMS[id][1]}」 아이템!`, {side, kind: "item"});
-  }
-
-  function create(a, b, rng){
-    const s = {f: [fighter(a), fighter(b)], turn: 0, over: false, winner: null, foeMove: "attack", hint: ""};
-    rng = rng || Math.random;
-    s.f.forEach(f => f.items.push(pickOne(rng, Object.keys(ITEMS))));
-    return s;
+  function create(a, b){
+    return {f: [fighter(a), fighter(b)], turn: 0, over: false, winner: null, foeMove: "attack", hint: "", ability: null, last: 0};
   }
 
   const legal = (s, side) => {
@@ -66,26 +57,27 @@
     return MOVES.filter(m => m === "attack" || (m === "special" && f.energy >= COST) || (m === "praise" && !f.guardedLast) || (m === "food" && f.heals > 0));
   };
 
-  function useItem(s, side, index, rng){
-    const out = [];
-    const f = s.f[side], foe = s.f[1 - side], id = f.items[index];
-    if(s.over || !id) return out;
-    f.items.splice(index, 1);
-    const [icon, label] = ITEMS[id];
-    say(s, out, `${icon} ${f.name}의 「${label}」!`, {side, kind: "item", icon});
-    const times10 = (title, v) => v > 0 ? `${title} ${v} → ${v * 10}!!` : `${title} 10배!!`;
-    if(id === "samson"){ f.atk10 = true; say(s, out, times10("공격력", f.raw.atk), {side, kind: "power", label: "공격력 ×10"}); }
-    if(id === "moses"){ f.holy10 = true; f.energy = COST; say(s, out, times10("거룩력", f.raw.holy) + " 기운도 가득!", {side, kind: "power", label: "거룩력 ×10"}); }
-    if(id === "gideon"){ f.multi = true; say(s, out, "300용사가 뒤에 줄을 섰다! 연속 공격 준비!", {side, kind: "power", label: "연속 공격!"}); }
-    if(id === "manna"){ heal(s, side, Math.round(f.maxHp * .4), out, "하늘에서 만나가 내렸다!"); }
-    if(id === "shield"){ f.shield = true; say(s, out, "든든한 방패가 생겼다!", {side, kind: "guard"}); }
-    if(id === "jericho"){
-      foe.shield = foe.half = foe.atk10 = foe.holy10 = foe.multi = false;
-      foe.energy = 0;
-      say(s, out, `뿌우우! ${foe.name}의 방패·강화·기운이 와르르 무너졌다!`, {side: 1 - side, kind: "hit", amount: 0});
-    }
-    if(id === "nap"){ foe.sleep = true; say(s, out, `${foe.name}의 눈꺼풀이 무거워진다…`, {side: 1 - side, kind: "sleep"}); }
-    return out;
+  // 짝 하나를 골라 spear 쪽에 창, 반대쪽에 방패를 겁니다.
+  function trigger(s, pair, spear, out){
+    const ids = [];
+    ids[spear] = PAIRS[pair][0];
+    ids[1 - spear] = PAIRS[pair][1];
+    s.ability = ids;
+    say(s, out, `🎲 랜덤 능력! ${s.f.map((f, i) => `${f.name}은 ${ABILITIES[ids[i]][0]} ${ABILITIES[ids[i]][1]}`).join(", ")}!`, {side: spear, kind: "ability", ids: ids.slice()});
+    s.f.forEach((f, side)=>{
+      const id = ids[side];
+      if(id === "samson") f.atk10 = true;
+      if(id === "mirror") f.mirror = true;
+      if(id === "moses"){ f.holy10 = true; f.energy = COST; }
+      if(id === "shield") f.shield = true;
+      if(id === "gideon") f.multi = true;
+      if(id === "thorns") f.thorns = true;
+      if(id === "loaves") f.energy = COST;
+      if(id === "manna") heal(s, side, Math.round(f.maxHp * .35), out, `${f.name}에게 만나!`);
+    });
+    const f = s.f[spear], number = v => Number.isFinite(v) && v > 0 ? `${v} → ${v * 10}` : "10배";
+    if(ids[spear] === "samson") say(s, out, `${f.name} 공격력 ${number(f.raw.atk)}!!`);
+    if(ids[spear] === "moses") say(s, out, `${f.name} 거룩력 ${number(f.raw.holy)}!!`);
   }
 
   function heal(s, side, amount, out, msg, kind){
@@ -97,7 +89,16 @@
   // 컴퓨터의 선택. 내가 무엇을 고를지는 보지 않습니다.
   function choose(s, side, rng){
     const f = s.f[side], foe = s.f[1 - side], can = legal(s, side), r = rng();
-    if(can.includes("praise") && (foe.atk10 || foe.holy10) && r < .65) return "praise";
+    const special = can.includes("special"), counter = foe.mirror || foe.thorns;
+    if(counter && (rng() < .75 || (foe.mirror && f.atk10))){ // 거울·가시에는 공격을 피함
+      if(special) return "special";
+      if(can.includes("praise") && rng() < .6) return "praise";
+      if(can.includes("food") && f.hp < f.maxHp * .8) return "food";
+    }
+    if(!counter && (f.atk10 || f.multi) && rng() < .75) return "attack";
+    if(f.holy10 && special && !foe.shield && rng() < .8) return "special";
+    if(foe.shield && special && rng() < .6) return "attack"; // 방패 먼저 깨기
+    if(can.includes("praise") && (foe.atk10 || foe.holy10) && r < .5) return "praise";
     if(can.includes("special") && rng() < (foe.guardedLast ? .9 : .65)) return "special";
     if(can.includes("food") && f.hp < f.maxHp * .45 && rng() < .5) return "food";
     if(can.includes("praise") && rng() < (foe.energy >= COST ? .5 : .2)) return "praise";
@@ -111,20 +112,25 @@
     food:    ["배에서 꼬르륵 소리가 난다", "도시락 쪽을 흘끔거린다"]
   };
 
-  // 턴 시작: 아이템 지급 → 컴퓨터 아이템 → 컴퓨터 선택과 눈치(힌트는 가끔 속임수).
+  // 턴 시작: 랜덤 능력(창과 방패) → 컴퓨터 선택과 눈치(힌트는 가끔 속임수).
   function startTurn(s, rng){
     rng = rng || Math.random;
     const out = [];
     if(s.over) return out;
     s.turn++;
-    if(s.turn > 1) [0, 1].forEach(side => { if(rng() < (s.f[side].blood === "B형" ? .45 : .3)) giveItem(s, side, rng, out); });
-    if(s.turn === 16) say(s, out, "🌇 해가 지고 있다! 이제부터 피해가 커진다!");
-    const foe = s.f[1];
-    for(let i = foe.items.length - 1; i >= 0; i--){
-      const id = foe.items[i];
-      if(id === "manna" && foe.hp > foe.maxHp * .6) continue;
-      if(rng() < .6){ out.push(...useItem(s, 1, i, rng)); break; } // 한 턴에 하나만
+    // 능력은 터진 턴과 다음 턴까지
+    if(s.ability && s.turn - s.last >= 2){
+      s.ability = null;
+      const left = s.f.some(f => f.atk10 || f.holy10 || f.multi || f.shield || f.mirror || f.thorns);
+      s.f.forEach(clearBuffs);
+      if(left) say(s, out, "랜덤 능력의 효과가 사라졌다");
     }
+    if(s.turn === 16) say(s, out, "🌇 해가 지고 있다! 이제부터 피해가 커진다!");
+    if(s.turn > 1 && s.turn - s.last >= 2 && (rng() < .45 || s.turn - s.last >= 4)){
+      s.last = s.turn;
+      trigger(s, Math.floor(rng() * PAIRS.length), rng() < .5 ? 0 : 1, out);
+    }
+    const foe = s.f[1];
     s.foeMove = choose(s, 1, rng);
     const shownMove = rng() < .8 ? s.foeMove : pickOne(rng, legal(s, 1));
     s.hint = `👀 ${foe.name}: ${pickOne(rng, HINTS[shownMove])}`;
@@ -146,9 +152,21 @@
     if(foe.blood === "O형") dmg *= .92;
     if(foe.half){ foe.half = false; dmg *= .5; }
     const raw = Math.min(dmg, foe.maxHp * CAP);
-    dmg = Math.max(1, Math.round(raw * (guard ? (kind === "special" ? .1 : .3) : 1)));
+    const hurtBack = (amount, msg) => {
+      f.hp = Math.max(0, f.hp - amount);
+      say(s, out, `${msg} ${f.name}에게 ${amount}!`, {side, kind: "hit", amount});
+    };
+    if(kind === "attack" && foe.mirror){
+      foe.mirror = false;
+      say(s, out, `🪞 ${foe.name}의 거울 방패가 공격을 튕겨냈다!`, {side: 1 - side, kind: "block"});
+      hurtBack(Math.max(1, Math.round(raw * .6)), "되돌아온 공격!");
+      return 0;
+    }
+    const thorny = kind === "attack" && foe.thorns;
+    dmg = Math.max(1, Math.round(raw * (guard ? (kind === "special" ? .1 : .3) : 1) * (thorny ? .7 : 1)));
     foe.hp = Math.max(0, foe.hp - dmg);
     say(s, out, `${crit ? "💥 급소에 맞았다! " : ""}${foe.name}에게 ${dmg}의 피해!${guard ? " (막는 중)" : ""}`, {side: 1 - side, kind: "hit", amount: dmg, crit, guard});
+    if(thorny) hurtBack(Math.max(1, Math.round(dmg * .5)), "🔥 가시에 찔렸다!");
     if(guard && kind === "special" && foe.hp > 0){
       const back = Math.round(raw * (foe.blood === "AB형" ? .7 : .55));
       f.hp = Math.max(0, f.hp - back);
@@ -187,17 +205,18 @@
       if(f.hp > 0){
         if(f.style === "NF" && total > 0) heal(s, side, Math.round(total * .35), out, "은혜가 돌아왔다!");
         if(f.style === "SJ"){ f.half = true; say(s, out, `${f.name}은 자세를 단단히 잡았다(다음 피해 절반)`, {side, kind: "guard"}); }
-        if(f.style === "NT" && (foe.atk10 || foe.holy10 || foe.multi || foe.shield)){
-          foe.atk10 = foe.holy10 = foe.multi = foe.shield = false;
+        if(f.style === "NT" && (foe.atk10 || foe.holy10 || foe.multi || foe.shield || foe.mirror || foe.thorns)){
+          clearBuffs(foe);
           say(s, out, `${foe.name}의 강화가 지워졌다!`, {side: 1 - side, kind: "sleep"});
         }
       }
     }
   }
 
-  function finish(s, out){
-    const down = s.f.findIndex(f => f.hp <= 0);
+  function finish(s, out, attacker){
+    let down = s.f.findIndex(f => f.hp <= 0);
     if(down < 0 || s.over) return s.over;
+    if(s.f[0].hp <= 0 && s.f[1].hp <= 0) down = attacker; // 함께 쓰러지면 때린 쪽이 집니다
     s.over = true;
     s.winner = 1 - down;
     say(s, out, `${s.f[down].name}은 지쳐서 쉬러 갔다… 💤`, {side: down, kind: "ko"});
@@ -210,12 +229,6 @@
     const out = [];
     if(s.over || !legal(s, 0).includes(myMove)) return out;
     const moves = [myMove, legal(s, 1).includes(s.foeMove) ? s.foeMove : "attack"];
-    s.f.forEach((f, side)=>{
-      if(!f.sleep) return;
-      f.sleep = false;
-      moves[side] = "sleep";
-      say(s, out, `😴 ${f.name}은 꾸벅꾸벅 졸고 있다…`, {side, kind: "sleep"});
-    });
     // 1) 찬양(막기) 2) 먹방 3) 빠른 쪽부터 공격
     s.f.forEach((f, side)=>{
       f.guardedLast = moves[side] === "praise";
@@ -226,18 +239,23 @@
     s.f.forEach((f, side)=>{
       if(moves[side] !== "food") return;
       f.heals--;
-      heal(s, side, Math.round(f.maxHp * .28), out, `🍚 ${f.name}의 「${f.food}」 먹방!`, "eat");
+      heal(s, side, Math.round(f.maxHp * (f.blood === "B형" ? .34 : .28)), out, `🍚 ${f.name}의 「${f.food}」 먹방!`, "eat");
     });
     const faster = rng() < .5 + (s.f[0].spd - s.f[1].spd) * .4 ? 0 : 1;
     for(const side of [faster, 1 - faster]){
       if(moves[side] !== "attack" && moves[side] !== "special") continue;
       attack(s, side, moves[side], moves, rng, out);
-      if(finish(s, out)) break;
+      if(finish(s, out, side)) break;
+    }
+    // 거울은 터진 그 턴에만 켜져 있어, 한 턴 참으면 피할 수 있습니다.
+    if(!s.over && s.f.some(f => f.mirror)){
+      s.f.forEach(f => f.mirror = false);
+      say(s, out, "🪞 거울 방패가 사라졌다");
     }
     return out;
   }
 
-  const api = {create, startTurn, play, useItem, legal, choose, snap, ITEMS, STYLES, COST, MOVES};
+  const api = {create, startTurn, play, trigger, legal, choose, snap, ABILITIES, PAIRS, STYLES, COST, MOVES};
   if(typeof module !== "undefined" && module.exports) module.exports = api;
   else root.MonBattle = api;
 })(this);

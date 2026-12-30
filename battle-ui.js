@@ -52,10 +52,14 @@
      "⚔️ 공격이 올 것 같으면 → 🎵 찬양으로 막기",
      "🎵 막기를 할 것 같으면 → 🍚 먹방으로 여유롭게 회복",
      "필살기는 기운 3칸, 찬양은 두 번 연속 못 쓰고, 먹방은 3번까지",
-     "🎁 아이템은 눌러 써도 차례가 지나가지 않아요. 최대 2개",
-     "10배 아이템도 한 번에 깎는 건 상대 체력의 65%까지"].forEach(t => list.appendChild(el("li", "", t)));
+     "🎲 랜덤 능력: 한쪽은 창, 한쪽은 방패! 두 턴 동안",
+     "💪 삼손 10배 ↔ 🪞 거울 방패(그 턴만) → 한 번 참았다가 때리기",
+     "🪄 모세 10배 ↔ 🛡️ 믿음 방패 → 공격으로 방패 먼저 깨기",
+     "📯 300용사 ↔ 🔥 가시 갑옷 → 창을 받았으면 필살기로",
+     "🍞 만나(회복) ↔ 🐟 오병이어(기운 가득)",
+     "10배가 걸려도 한 번에 깎는 건 상대 체력의 65%까지"].forEach(t => list.appendChild(el("li", "", t)));
     const styles = el("p", "", "필살기 덤(MBTI): " + Object.entries(B.STYLES).map(([k, v]) => k + " " + v).join(" · "));
-    const traits = el("p", "", "혈액형 특성: A 급소 2배 확률 · B 아이템 잘 나옴 · O 덜 아픔 · AB 반격 강함");
+    const traits = el("p", "", "혈액형 특성: A 급소 2배 확률 · B 먹방 회복 더 많이 · O 덜 아픔 · AB 반격 강함");
     const ok = el("button", "bt-big", "알겠어요");
     ok.type = "button";
     ok.onclick = ()=> help.hidden = true;
@@ -207,22 +211,18 @@
       ui.fill.style.background = ratio > .5 ? "#5CC66F" : ratio > .22 ? "#F3B63F" : "#EB5757";
       ui.num.textContent = `HP ${s.hp}/${s.maxHp}`;
       ui.energy.textContent = "기운 " + "●".repeat(s.energy) + "○".repeat(B.COST - s.energy);
-      const chips = [s.atk10 && "공격 ×10", s.holy10 && "거룩 ×10", s.multi && "연속", s.shield && "방패", s.half && "단단", s.sleep && "😴",
-        i === 1 && s.items.length && "🎁 " + s.items.length].filter(Boolean);
+      const chips = [s.atk10 && "공격 ×10", s.holy10 && "거룩 ×10", s.multi && "연속", s.shield && "방패", s.mirror && "🪞거울", s.thorns && "🔥가시", s.half && "단단"].filter(Boolean);
       ui.chips.replaceChildren(...chips.map(c => el("span", "", c)));
     });
     const me = snap[0], f = state.f[0];
-    const slots = me.items.map((id, index) => {
-      const [icon, label, desc] = B.ITEMS[id];
-      const btn = el("button", "bt-item");
-      btn.type = "button";
-      btn.append(el("b", "", icon + " " + label), el("small", "", desc));
-      btn.disabled = game.busy;
-      btn.onclick = ()=> use(index);
-      return btn;
-    });
-    if(!slots.length) slots.push(el("span", "bt-none", "🎁 아이템은 랜덤으로 생겨요"));
-    items.replaceChildren(...slots);
+    // 지금 걸려 있는 랜덤 능력: 나(창 또는 방패) ↔ 상대
+    let badge;
+    if(state.ability){
+      const [mine, theirs] = state.ability.map(id => B.ABILITIES[id]);
+      badge = el("span", "bt-ability");
+      badge.append(el("b", "", `나 ${mine[0]} ${mine[1]}  ↔  ${theirs[0]} ${theirs[1]} 상대`), el("small", "", mine[3]));
+    } else badge = el("span", "bt-none", "🎲 랜덤 능력: 창을 받으면 상대는 방패를 받아요");
+    items.replaceChildren(badge);
     const label = {
       attack: ["⚔️ 공격", "기운 +1"],
       special: ["⚡ " + (f.special || "필살기"), me.energy >= B.COST ? "필살기 · 지금!" : `필살기 · 기운 ${me.energy}/${B.COST}`],
@@ -285,16 +285,12 @@
       FX.sound("heal");
       FX.rise(field, sprite, fx.kind === "eat" ? ["🍚","🍗","🍙","✨"] : ["💚","✨"], 6);
       if(fx.amount) float("heal", "+" + fx.amount);
-    } else if(fx.kind === "item"){
-      move(sprite, "hop");
-      FX.sound("item");
-      FX.burst(field, sprite, [fx.icon || "🎁", "✨"], 6, 55);
-    } else if(fx.kind === "power"){
-      move(sprite, "charge");
+    } else if(fx.kind === "ability"){
       FX.sound("power");
       FX.flash(field, "#FFD24D");
       FX.quake(field, true);
-      FX.banner(field, "아이템 발동", fx.label, "power");
+      FX.banner(field, "랜덤 능력 · 창과 방패!", fx.ids.map(id => B.ABILITIES[id][0]).join(" VS "), "power");
+      game.ui.sides.forEach((s, i) => { move(s.sprite, "charge"); FX.burst(field, s.sprite, [B.ABILITIES[fx.ids[i]][0], "✨"], 6, 55); });
     } else if(fx.kind === "sleep"){
       move(sprite, "doze");
       FX.sound("sleep");
@@ -334,7 +330,7 @@
       render(e.snap);
       effect(e.fx);
       if(!await typeOut(e.msg)) return false;
-      const long = e.fx && (e.fx.kind === "special" || e.fx.kind === "power");
+      const long = e.fx && (e.fx.kind === "special" || e.fx.kind === "ability");
       await wait(long ? 1150 : Math.min(1100, 420 + e.msg.length * 12));
     }
     return id === run;
@@ -352,11 +348,8 @@
 
   function ready(){
     game.busy = false;
-    const [me, foe] = game.state.f;
-    game.ui.text.textContent = me.sleep ? `😴 ${me.name}은 졸려요… 아무 버튼이나 눌러 넘겨요` : `${me.name}, 무엇을 할까?`;
-    // 아이템 때문에 상대의 계획이 바뀌면 눈치 문구도 바꿉니다.
-    game.ui.hint.textContent = foe.sleep ? `😴 ${foe.name}: 꾸벅꾸벅 졸고 있다`
-      : !B.legal(game.state, 1).includes(game.state.foeMove) ? `👀 ${foe.name}: 당황해서 허둥댄다` : game.state.hint;
+    game.ui.text.textContent = `${game.state.f[0].name}, 무엇을 할까?`;
+    game.ui.hint.textContent = game.state.hint;
     render(B.snap(game.state));
   }
 
@@ -367,12 +360,6 @@
     const me = game.state.f[0];
     if(me.hp < me.maxHp * .22) FX.sound("low"); // 위험 신호
     ready();
-  }
-
-  async function use(index){
-    if(!game || game.busy) return;
-    game.busy = true;
-    if(await show(B.useItem(game.state, 0, index))) ready();
   }
 
   async function act(move){

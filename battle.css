@@ -64,10 +64,10 @@
 .bt-log p{margin:0; font-size:15px; line-height:1.4; overflow-wrap:anywhere;}
 .bt-log small{font-size:13px; color:#B0562A; overflow-wrap:anywhere;}
 .bt-items{display:flex; gap:6px; margin:6px 10px 0; min-height:42px; align-items:stretch;}
-.bt-item{flex:1; min-width:0; padding:3px 6px; border:2px dashed #C9A227; border-radius:12px; background:#FFF8DE; color:#3A332E; font-family:inherit; cursor:pointer;}
-.bt-item b, .bt-item small{display:block; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.bt-item b{font-size:13px;}
-.bt-item small{font-size:11px; color:#7A6A33;}
+.bt-ability{flex:1; min-width:0; padding:3px 8px; border:2px solid #C9A227; border-radius:12px; background:#FFF1B8; text-align:center; animation:btBeat 1s ease-in-out infinite;}
+.bt-ability b, .bt-ability small{display:block; font-weight:400; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+.bt-ability b{font-size:14px;}
+.bt-ability small{font-size:11.5px; color:#7A6A33;}
 .bt-none{align-self:center; width:100%; text-align:center; font-size:12px; color:#8E8E80;}
 .bt-moves{display:grid; grid-template-columns:1fr 1fr; gap:6px; padding:6px 10px 10px;}
 .bt-move{min-width:0; height:54px; padding:2px 6px; border:2px solid #3A332E; border-radius:14px; color:#3A332E; font-family:inherit; box-shadow:0 3px 0 #3A332E; cursor:pointer;}
@@ -79,7 +79,7 @@
 .bt-move.praise{background:#B9D6FF;}
 .bt-move.food{background:#BFE8B0;}
 .bt-move:active:not(:disabled){transform:translateY(2px); box-shadow:0 1px 0 #3A332E;}
-.bt-item:disabled, .bt-move:disabled{opacity:.45; cursor:default;}
+.bt-move:disabled{opacity:.45; cursor:default;}
 .bt-end{display:grid; grid-template-columns:repeat(3,1fr); gap:6px; padding:6px 10px 12px;}
 .bt-big{height:50px; padding:0 8px; border:2px solid #3A332E; border-radius:14px; background:#39493F; color:#fff; font:400 16px 'Jua','Noto Sans KR',sans-serif; cursor:pointer;}
 .bt-help{position:absolute; left:50%; top:calc(52px + env(safe-area-inset-top)); transform:translateX(-50%); width:min(430px,calc(100% - 24px)); max-height:calc(100% - 70px - env(safe-area-inset-top)); overflow-y:auto; padding:14px 16px; border:3px solid #3A332E; border-radius:18px; background:#fff; box-shadow:0 8px 24px rgba(0,0,0,.35);}
