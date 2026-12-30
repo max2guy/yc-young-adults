@@ -2,12 +2,6 @@
 .run-open{margin-bottom:6px;}
 .battle h3{margin:4px 0 12px; font-weight:400; font-size:19px; text-align:center;}
 .run .bt-pick small{font-size:12px;}
-.run-board{margin-top:16px; padding:10px 14px; border-radius:16px; background:#3A332E; color:#fff;}
-.run-board b{display:block; margin-bottom:4px; font-weight:400; text-align:center; color:#FFD97A;}
-.run-board div{display:grid; grid-template-columns:auto 1fr auto; gap:10px; align-items:baseline; padding:3px 0; font-size:14px;}
-.run-board span{padding:0 8px; border-radius:999px; background:#fff;}
-.run-board em{min-width:0; font-style:normal; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
-.run-board strong{font-weight:400; font-variant-numeric:tabular-nums;}
 .run-bloods{display:grid; grid-template-columns:1fr 1fr; gap:10px;}
 .run-hero{display:flex; justify-content:center; align-items:flex-end; gap:14px;}
 .run-hero .bt-face{width:92px; height:92px;}
@@ -30,8 +24,7 @@
 .run-btn.jump{background:#EB6A5E;}
 .run-btn:active, .run-btn.on{transform:translateY(3px); filter:brightness(1.15);}
 .run-score{font-size:44px; text-align:center; color:#E0521F;}
-.run-sum, .run-new{margin:2px 0; text-align:center; font-size:14px; color:#6d6d63;}
-.run-new{min-height:22px; color:#C0392B;}
+.run-sum{margin:2px 0; text-align:center; font-size:14px; color:#6d6d63;}
 .run .bt-body.pick > .bt-face{margin:0 auto; width:80px; height:80px;}
 .run .bt-body.pick > .bt-start{display:block; width:calc(100% - 6px); margin:14px 3px 8px;}
 .run .bt-body.pick > .bt-back{display:block; margin:0 auto;}

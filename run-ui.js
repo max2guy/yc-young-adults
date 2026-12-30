@@ -1,10 +1,9 @@
 // 혈맹 런 화면. roster.html의 members · el · avatarSvg · dropSvg · monName, battle-fx.js의 MonFx를 씁니다.
-// DB 값은 textContent로만 넣습니다. 기록은 이 휴대폰(localStorage)에만 남습니다.
+// DB 값은 textContent로만 넣습니다. 누구나 아무 몬이나 고를 수 있어서 기록은 남기지 않습니다.
 (function(){
   const R = BloodRun, FX = MonFx;
   const GROUND = 292; // 캔버스에서 땅의 높이(위에서부터)
   const COLOR = {"A형":"#F0605A", "B형":"#4F8FE6", "O형":"#F2A91E", "AB형":"#9B6BD6"};
-  const BEST = "bloodrun-best";
 
   const box = el("div", "battle run");
   box.id = "run";
@@ -23,30 +22,6 @@
   document.body.appendChild(box);
 
   let game = null; // {state, frame, last, spare, input, ui, face, hero}
-
-  function best(){
-    try{ return JSON.parse(localStorage.getItem(BEST)) || {}; }catch(e){ return {}; }
-  }
-  function record(blood, name, points){
-    const all = best();
-    if(all[blood] && all[blood].score >= points) return false;
-    all[blood] = {score: points, name};
-    try{ localStorage.setItem(BEST, JSON.stringify(all)); }catch(e){}
-    return true;
-  }
-
-  function board(){
-    const all = best(), list = el("div", "run-board");
-    list.appendChild(el("b", "", "🏆 이 휴대폰의 혈맹 기록"));
-    R.BLOODS.slice().sort((a,b) => ((all[b] || {}).score || 0) - ((all[a] || {}).score || 0)).forEach(blood => {
-      const row = el("div"), name = el("span", "", blood + " 혈맹");
-      name.style.color = COLOR[blood];
-      const r = all[blood];
-      row.append(name, el("em", "", r ? String(r.name) : "도전자 없음"), el("strong", "", r ? r.score + "점" : "-"));
-      list.appendChild(row);
-    });
-    return list;
-  }
 
   function stopLoop(){
     if(game){ cancelAnimationFrame(game.frame); clearTimeout(game.timer); game.frame = 0; }
@@ -79,7 +54,7 @@
         btn.onclick = ()=> R.BLOODS.includes(blood) ? ready(p, blood) : askBlood(p);
         grid.appendChild(btn);
       });
-    body.replaceChildren(el("h3", "", "누가 달릴까요?"), grid, board());
+    body.replaceChildren(el("h3", "", "누가 달릴까요?"), grid);
     body.scrollTop = 0;
   }
 
@@ -325,8 +300,7 @@
     const g = game, s = g.state, points = R.score(s), name = String(g.p.data.name || "(이름 없음)");
     stopLoop();
     FX.music(null);
-    const fresh = record(g.blood, monName(g.p.data), points);
-    FX.sound(fresh ? "win" : "lose");
+    FX.sound("lose");
     g.timer = setTimeout(()=>{
       if(game !== g) return;
       body.className = "bt-body pick";
@@ -337,8 +311,7 @@
       const sum = el("p", "run-sum", `${Math.floor(s.dist / 20)}m 달림 · ${g.blood} 방울 ${s.drops}개`);
       body.replaceChildren(
         el("h3", "", s.reason === "life" ? "💔 생명을 다 썼어요" : "😵 기운이 다 떨어졌어요"),
-        avatar(name), el("div", "run-score", points + "점"), sum,
-        el("p", "run-new", fresh ? `🎉 ${g.blood} 혈맹 새 기록!` : ""), again, other, board());
+        avatar(name), el("div", "run-score", points + "점"), sum, again, other);
       body.scrollTop = 0;
     }, 900);
   }
