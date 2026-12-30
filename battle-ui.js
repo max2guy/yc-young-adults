@@ -39,7 +39,7 @@
       praise: String(d.praise || "").trim(), food: String(d.food || "").trim(),
       special: Object.prototype.hasOwnProperty.call(SPECIAL_MOVES, mbti) ? SPECIAL_MOVES[mbti] : "",
       raw: {hp: v[0], atk: v[1], spd: v[2], def: v[3], holy: v[4]},
-      face: String(d.name || "(이름 없음)")
+      face: String(d.name || "(이름 없음)"), key: p.key
     };
   }
 
@@ -102,13 +102,6 @@
   function stop(){ run++; if(skip) skip(); dropArmor(); game = null; help.hidden = true; }
   function close(){ stop(); FX.music(null); box.hidden = true; lock(false); }
 
-  function face(name, cls){
-    const art = el("div", cls);
-    art.innerHTML = avatarSvg(name); // 이름으로 만든 고정 그림
-    art.setAttribute("aria-hidden", "true");
-    return art;
-  }
-
   function chooser(title, people, onPick, random){
     FX.music("ready");
     body.className = "bt-body pick";
@@ -121,7 +114,7 @@
       grid.appendChild(btn);
     };
     if(random) add(el("div", "bt-face dice", "🎲"), "아무나 나와라", ()=> onPick(people[Math.floor(Math.random() * people.length)]));
-    people.forEach(p => add(face(String(p.data.name || "(이름 없음)"), "bt-face"), monName(p.data), ()=> onPick(p)));
+    people.forEach(p => add(faceNode(p.key, String(p.data.name || "(이름 없음)"), "bt-face"), monName(p.data), ()=> onPick(p)));
     body.replaceChildren(el("h3", "", title), grid);
     body.scrollTop = 0;
   }
@@ -146,8 +139,7 @@
     const stage = el("div", "bt-vs");
     pair.forEach((m, i)=>{
       const card = el("div", "bt-vs-card " + (i ? "foe" : "me"));
-      const art = el("div", "bt-vs-art");
-      art.innerHTML = avatarSvg(m.face); // 이름으로 만든 고정 그림(얼굴만)
+      const art = faceNode(m.key, m.face, "bt-vs-art");
       card.append(art, el("b", "", m.name), el("small", "", "⚡ " + (m.special || "힘껏 외치기")));
       stage.appendChild(card);
     });
@@ -188,9 +180,7 @@
     const line = el("div", "bt-line");
     line.append(num, energy);
     hud.append(el("div", "bt-name", f.name), bar, line, chips);
-    const sprite = el("div", "bt-sprite");
-    sprite.innerHTML = avatarSvg(f.face);
-    sprite.setAttribute("aria-hidden", "true");
+    const sprite = faceNode(f.key, f.face, "bt-sprite");
     const stand = el("div", "bt-stand");
     stand.appendChild(sprite);
     const row = el("div", "bt-row " + cls);
@@ -202,7 +192,7 @@
     stop();
     const a = info(mine), b = info(foe);
     const state = B.create(a, b);
-    [a, b].forEach((m, i) => state.f[i].face = m.face);
+    [a, b].forEach((m, i) => { state.f[i].face = m.face; state.f[i].key = m.key; });
     FX.unlock();
     FX.sound("start");
     FX.music("battle");
@@ -442,8 +432,15 @@
     help.hidden = true;
     box.hidden = false;
     lock(true);
-    const mine = key && everyone().find(p => p.key === key);
-    if(mine && everyone().length > 1) pickFoe(mine); else pickMine();
+    stop();
+    const id = run;
+    body.className = "bt-body pick";
+    body.replaceChildren(el("h3", "", "몬을 불러오는 중…"));
+    loadPhotos().then(()=>{
+      if(id !== run || box.hidden) return;
+      const mine = key && everyone().find(p => p.key === key);
+      if(mine && everyone().length > 1) pickFoe(mine); else pickMine();
+    });
   }
 
   closeBtn.onclick = close;

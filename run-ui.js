@@ -4,6 +4,14 @@
   const R = BloodRun, FX = MonFx;
   const GROUND = 292; // 캔버스에서 땅의 높이(위에서부터)
   const COLOR = {"A형":"#F0605A", "B형":"#4F8FE6", "O형":"#F2A91E", "AB형":"#9B6BD6"};
+  // 달린 거리에 따라 바뀌는 배경
+  const THEMES = [
+    {name:"푸른 초장",     sky:["#A9DBF8","#EAF8FF"], far:"#C4E3A8", near:"#A9D38A", top:"#8CBF66", soil:"#B98A5A", mark:"#A2764A"},
+    {name:"광야",          sky:["#FFD9A0","#FFF1D6"], far:"#EBC88E", near:"#DDB06A", top:"#D19A50", soil:"#B87D3C", mark:"#9E682E"},
+    {name:"갈릴리 바닷가", sky:["#7FC4F2","#D4F1FF"], far:"#6FB7DF", near:"#4C9BCB", top:"#EAD9A6", soil:"#D2BC84", mark:"#B9A36C"},
+    {name:"베들레헴의 밤", sky:["#1E2456","#5A5A9E"], far:"#3B4070", near:"#2E3360", top:"#4B5A52", soil:"#3A3F4A", mark:"#565C6A", stars:true}
+  ];
+  const THEME_LENGTH = 4200; // 화면 속 거리(약 200m)
 
   const box = el("div", "battle run");
   box.id = "run";
@@ -21,22 +29,16 @@
   box.append(head, body);
   document.body.appendChild(box);
 
+  let opened = 0;
   let game = null; // {state, frame, last, spare, input, ui, face, hero}
 
   function stopLoop(){
     if(game){ cancelAnimationFrame(game.frame); clearTimeout(game.timer); game.frame = 0; }
   }
   function stop(){ stopLoop(); game = null; }
-  function close(){ stop(); FX.music(null); box.hidden = true; document.body.style.overflow = ""; }
+  function close(){ opened++; stop(); FX.music(null); box.hidden = true; document.body.style.overflow = ""; }
 
-  function avatar(name){
-    const art = el("div", "bt-face");
-    art.innerHTML = avatarSvg(name); // 이름으로 만든 고정 그림
-    art.setAttribute("aria-hidden", "true");
-    return art;
-  }
-
-  // 1) 달릴 몬 고르기
+    // 1) 달릴 몬 고르기
   function choose(){
     stop();
     FX.music("ready");
@@ -50,7 +52,7 @@
         btn.type = "button";
         const tag = el("small", "", R.BLOODS.includes(blood) ? blood : "?형");
         tag.style.color = COLOR[blood] || "#8E8E80";
-        btn.append(avatar(name), el("span", "", monName(p.data)), tag);
+        btn.append(faceNode(p.key, name, "bt-face"), el("span", "", monName(p.data)), tag);
         btn.onclick = ()=> R.BLOODS.includes(blood) ? ready(p, blood) : askBlood(p);
         grid.appendChild(btn);
       });
@@ -80,9 +82,9 @@
     const hero = el("div", "run-hero");
     const drop = el("div", "run-drop");
     drop.innerHTML = dropSvg(blood);
-    hero.append(avatar(String(p.data.name || "(이름 없음)")), drop);
+    hero.append(faceNode(p.key, String(p.data.name || "(이름 없음)"), "bt-face"), drop);
     const guide = el("ul", "run-guide");
-    [`${blood} 방울만 먹어요. 기운이 차서 계속 달려요`, "다른 혈액형 방울 · 바위 · 가시에 닿으면 ❤️ -1", "❤️ 3개, 기운이 다 떨어져도 끝!",
+    [`${blood} 방울만 먹어요. 기운이 차서 계속 달려요`, "다른 혈액형 방울이나 장애물(바위·가시·까마귀·불·구덩이·번개구름)에 닿으면 ❤️ -1", "❤️ 3개, 기운이 다 떨어져도 끝!",
      "⬆️ 점프(두 번까지) · ⬇️ 슬라이드(꾹)", "📖 성경책은 생명 회복·추가 (최대 5개), 🛡️ 전신갑주는 잠시 무적"].forEach(t => guide.appendChild(el("li", "", t)));
     const go = el("button", "bt-start", "🏃 달리기 시작!");
     go.type = "button";
@@ -130,10 +132,11 @@
     slide.addEventListener("pointerdown", e => { e.preventDefault(); input.slide = true; slide.classList.add("on"); });
     ["pointerup","pointercancel","pointerleave"].forEach(type => slide.addEventListener(type, ()=>{ input.slide = false; slide.classList.remove("on"); }));
 
-    const face = new Image();
-    face.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+    // 사진이 있으면 사진, 없으면 이름으로 만든 그림
+    const face = new Image(), photo = photos[p.key] || "";
+    face.src = photo || "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
       avatarSvg(String(p.data.name || "(이름 없음)")).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
-    game = {state: R.create(blood), frame: 0, last: 0, spare: 0, count: 2.4, input, ctx, face, p, blood, up, tall: Math.round(tall), bits: [],
+    game = {state: R.create(blood), frame: 0, last: 0, spare: 0, count: 2.4, input, ctx, face, photo: !!photo, p, blood, up, tall: Math.round(tall), bits: [], theme: 0,
       ui: {hearts, points, fill}};
     draw();
     game.frame = requestAnimationFrame(loop);
@@ -171,7 +174,7 @@
     else if(e.type === "wrong" || e.type === "hit"){
       FX.sound("hit");
       spark("💥", e.x, e.y, 5);
-      game.note = {text: e.type === "wrong" ? e.blood + "은 내 피가 아니야!" : "아야!", left: 1};
+      game.note = {text: e.type === "wrong" ? e.blood + "은 내 피가 아니야!" : ({pit:"풍덩!", fire:"앗 뜨거!", bird:"까악!", cloud:"찌릿!"})[e.what] || "아야!", left: 1};
       if(navigator.vibrate) navigator.vibrate(60);
     }
     else if(e.type === "bible"){
@@ -180,6 +183,12 @@
       game.note = {text: e.full ? "생명이 가득해요 (5개)" : "말씀으로 생명 +1", left: 1.2};
     }
     else if(e.type === "armor"){ FX.sound("armor"); spark("⭐", e.x, e.y, 8); game.note = {text: "전신갑주! 무적!", left: 1.6}; }
+    else if(e.type === "section"){
+      // 질주·느린 구간: 글자와 음악 빠르기로 알려 줍니다
+      FX.tempo(e.kind === "fast" ? 1.3 : e.kind === "slow" ? .78 : 1);
+      if(e.kind === "fast"){ FX.sound("start"); game.note = {text: "💨 질주 구간!", left: 1.4}; }
+      if(e.kind === "slow"){ FX.sound("sleep"); game.note = {text: "🐢 천천히…", left: 1.4}; }
+    }
     else if(e.type === "smash"){ FX.sound("block"); spark("✨", e.x, e.y, 4); }
   }
 
@@ -230,6 +239,45 @@
       for(let y = bottom - 30; y < bottom; y += 12) ctx.fillRect(o.x, y, o.w, 6);
       ctx.fillStyle = "#3A332E"; ctx.font = "400 13px 'Jua',sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText("숙여!", o.x + o.w / 2, bottom - 42);
+    } else if(o.type === "bird"){
+      const cx = o.x + o.w / 2, cy = top + o.h / 2, flap = Math.sin(game.state.t * 18) * 11;
+      ctx.fillStyle = "#2F3138";
+      ctx.beginPath(); ctx.ellipse(cx, cy, 14, 10, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - 2, cy - 4); ctx.lineTo(cx + 12, cy - 8 - flap); ctx.lineTo(cx + 12, cy); ctx.fill();
+      ctx.fillStyle = "#F2A91E"; ctx.beginPath(); ctx.moveTo(cx - 13, cy - 2); ctx.lineTo(cx - 23, cy + 2); ctx.lineTo(cx - 12, cy + 5); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(cx - 7, cy - 3, 3, 0, Math.PI * 2); ctx.fill();
+    } else if(o.type === "roller"){
+      ctx.save();
+      ctx.translate(o.x + o.w / 2, top + o.h / 2);
+      ctx.rotate(-o.x / 17);
+      ctx.fillStyle = "#8D8172"; ctx.beginPath(); ctx.arc(0, 0, o.w / 2, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#5F564B"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(-12, -3); ctx.lineTo(2, 3); ctx.lineTo(8, -10); ctx.moveTo(-4, 10); ctx.lineTo(10, 8); ctx.stroke();
+      ctx.restore();
+    } else if(o.type === "fire"){
+      for(let i = 0; i < 4; i++){
+        const x = o.x + 6 + i * 12.5, high = 20 + Math.sin(game.state.t * 14 + i * 2) * 7;
+        ctx.fillStyle = "#F2542D";
+        ctx.beginPath(); ctx.moveTo(x - 9, GROUND); ctx.quadraticCurveTo(x - 7, GROUND - high * .7, x, GROUND - high - 6); ctx.quadraticCurveTo(x + 8, GROUND - high * .6, x + 9, GROUND); ctx.fill();
+        ctx.fillStyle = "#FFC53A";
+        ctx.beginPath(); ctx.moveTo(x - 4, GROUND); ctx.quadraticCurveTo(x, GROUND - high, x + 5, GROUND); ctx.fill();
+      }
+    } else if(o.type === "pit"){
+      ctx.fillStyle = "#2B2421"; ctx.fillRect(o.x, GROUND - 1, o.w, game.tall - game.up - GROUND + 1);
+      ctx.fillStyle = "#4C9BCB"; ctx.fillRect(o.x + 3, GROUND + 30, o.w - 6, game.tall - game.up - GROUND - 30);
+    } else if(o.type === "cloud"){
+      const cx = o.x + o.w / 2, cy = top + o.h / 2;
+      ctx.fillStyle = "#5B6178";
+      [[-12,2,11],[0,-5,14],[13,2,11],[0,4,13]].forEach(([dx, dy, r]) => { ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r, 0, Math.PI * 2); ctx.fill(); });
+      ctx.fillStyle = "#FFD83A"; ctx.beginPath(); ctx.moveTo(cx + 2, cy + 6); ctx.lineTo(cx - 7, cy + 19); ctx.lineTo(cx - 1, cy + 18); ctx.lineTo(cx - 4, cy + 28); ctx.lineTo(cx + 8, cy + 13); ctx.lineTo(cx + 2, cy + 14); ctx.fill();
+    } else if(o.type === "fall"){
+      const cx = o.x + o.w / 2, cy = top + o.h / 2;
+      if(o.y > 6){ // 떨어질 자리 표시
+        ctx.fillStyle = "rgba(0,0,0,.22)"; ctx.beginPath(); ctx.ellipse(cx, GROUND + 3, 15, 4, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.7)"; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(cx - 7, top - 4); ctx.lineTo(cx - 7, top - 20); ctx.moveTo(cx + 7, top - 2); ctx.lineTo(cx + 7, top - 15); ctx.stroke();
+      }
+      ctx.fillStyle = "#7C7468"; ctx.beginPath(); ctx.moveTo(cx - 15, cy + 4); ctx.lineTo(cx - 8, cy - 14); ctx.lineTo(cx + 9, cy - 13); ctx.lineTo(cx + 15, cy + 2); ctx.lineTo(cx + 5, cy + 16); ctx.lineTo(cx - 9, cy + 15); ctx.fill();
     } else if(o.type === "bible"){
       const cx = o.x + o.w / 2;
       ctx.fillStyle = "rgba(255,230,120," + (.45 + .25 * Math.sin(game.state.t * 8)) + ")";
@@ -247,17 +295,37 @@
 
   function draw(){
     const g = game, s = g.state, ctx = g.ctx;
+    const index = Math.floor(s.dist / THEME_LENGTH) % THEMES.length, theme = THEMES[index];
+    if(index !== g.theme){ g.theme = index; g.note = {text: theme.name, left: 1.4}; }
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
-    const night = Math.min(1, s.t / 90); // 오래 달릴수록 노을
-    sky.addColorStop(0, night < .5 ? "#A9DBF8" : "#8E86C9");
-    sky.addColorStop(1, night < .5 ? "#EAF8FF" : "#FFD3A8");
+    sky.addColorStop(0, theme.sky[0]);
+    sky.addColorStop(1, theme.sky[1]);
     ctx.fillStyle = sky; ctx.fillRect(0, -g.up, R.W, g.tall);
-    hill(ctx, s.dist * .15, GROUND, 90, "#C4E3A8");
-    hill(ctx, s.dist * .35 + 70, GROUND, 58, "#A9D38A");
-    ctx.fillStyle = "#8CBF66"; ctx.fillRect(0, GROUND, R.W, 14);
-    ctx.fillStyle = "#B98A5A"; ctx.fillRect(0, GROUND + 14, R.W, g.tall - g.up - GROUND - 14);
-    ctx.fillStyle = "#A2764A";
+    if(theme.stars){
+      ctx.fillStyle = "#FFF6C8";
+      for(let i = 0; i < 24; i++){
+        const x = (i * 97 + 31 - s.dist * .04) % R.W;
+        ctx.fillRect(x < 0 ? x + R.W : x, (i * 53) % 190 - g.up * .7, i % 5 ? 2 : 3, i % 5 ? 2 : 3);
+      }
+      ctx.font = "34px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("⭐", 290, 46);
+    }
+    hill(ctx, s.dist * .15, GROUND, 90, theme.far);
+    hill(ctx, s.dist * .35 + 70, GROUND, 58, theme.near);
+    ctx.fillStyle = theme.top; ctx.fillRect(0, GROUND, R.W, 14);
+    ctx.fillStyle = theme.soil; ctx.fillRect(0, GROUND + 14, R.W, g.tall - g.up - GROUND - 14);
+    ctx.fillStyle = theme.mark;
     for(let x = -(s.dist % 46); x < R.W; x += 46) ctx.fillRect(x, GROUND + 28, 22, 8);
+    // 질주 구간의 바람 줄, 느린 구간의 흐릿한 막
+    const kind = R.section(s);
+    if(kind === "fast"){
+      ctx.fillStyle = "rgba(255,255,255,.75)";
+      for(let i = 0; i < 9; i++){
+        const x = R.W - ((s.dist * 2.4 + i * 113) % (R.W + 80));
+        ctx.fillRect(x, 30 + (i * 61) % 240, 44, 2.5);
+      }
+    } else if(kind === "slow"){
+      ctx.fillStyle = "rgba(120,100,180,.16)"; ctx.fillRect(0, -g.up, R.W, g.tall);
+    }
 
     s.objects.forEach(o => thing(ctx, o, s.blood));
 
@@ -274,7 +342,16 @@
     }
     ctx.globalAlpha = s.safe > 0 && Math.floor(s.safe * 12) % 2 ? .3 : 1;
     const w = s.sliding ? 58 : 50, tall = s.sliding ? 30 : 50;
-    if(g.face.complete && g.face.naturalWidth) ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
+    if(g.face.complete && g.face.naturalWidth){
+      if(g.photo){
+        ctx.save();
+        ctx.beginPath(); ctx.ellipse(0, 0, w / 2, tall / 2, 0, 0, Math.PI * 2); ctx.clip();
+        ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
+        ctx.restore();
+        ctx.strokeStyle = COLOR[s.blood]; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(0, 0, w / 2, tall / 2, 0, 0, Math.PI * 2); ctx.stroke();
+      } else ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
+    }
     else { ctx.fillStyle = COLOR[s.blood]; ctx.beginPath(); ctx.arc(0, 0, h / 2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
 
@@ -311,7 +388,7 @@
       const sum = el("p", "run-sum", `${Math.floor(s.dist / 20)}m 달림 · ${g.blood} 방울 ${s.drops}개`);
       body.replaceChildren(
         el("h3", "", s.reason === "life" ? "💔 생명을 다 썼어요" : "😵 기운이 다 떨어졌어요"),
-        avatar(name), el("div", "run-score", points + "점"), sum, again, other);
+        faceNode(g.p.key, name, "bt-face"), el("div", "run-score", points + "점"), sum, again, other);
       body.scrollTop = 0;
     }, 900);
   }
@@ -321,7 +398,11 @@
     soundBtn.textContent = FX.isMuted() ? "🔇" : "🔊";
     box.hidden = false;
     document.body.style.overflow = "hidden";
-    choose();
+    stop();
+    const id = ++opened;
+    body.className = "bt-body pick";
+    body.replaceChildren(el("h3", "", "몬을 불러오는 중…"));
+    loadPhotos().then(()=>{ if(id === opened && !box.hidden) choose(); });
   }
 
   closeBtn.onclick = close;

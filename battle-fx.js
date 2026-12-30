@@ -94,7 +94,7 @@
   }
 
   // 배경음 반복
-  const bgm = {name: null, timer: 0, out: null, step: 0, next: 0};
+  const bgm = {name: null, timer: 0, out: null, step: 0, next: 0, tempo: 1};
   function halt(){
     clearInterval(bgm.timer);
     bgm.timer = 0;
@@ -104,7 +104,6 @@
     halt();
     const track = TRACKS[bgm.name];
     if(!track || muted || !audio || document.hidden) return;
-    const beat = 60 / track.bpm / 2;
     bgm.out = audio.createGain();
     bgm.out.connect(audio.destination);
     bgm.step = 0;
@@ -112,6 +111,7 @@
     bgm.timer = setInterval(()=>{
       if(bgm.next < audio.currentTime) bgm.next = audio.currentTime;
       while(bgm.next < audio.currentTime + .3){
+        const beat = 60 / (track.bpm * bgm.tempo) / 2;
         const i = bgm.step % track.lead.length, lead = track.lead[i], bass = track.bass[i], drum = track.drums[i % track.drums.length];
         if(lead) tone(bgm.out, "square", lead.f, lead.f, bgm.next, beat * lead.len * .92, .032);
         if(bass) tone(bgm.out, "triangle", bass.f, bass.f, bgm.next, beat * bass.len * .85, .09);
@@ -126,6 +126,7 @@
   function music(name){
     if(bgm.name === name && (bgm.timer || !name)) return;
     bgm.name = name;
+    bgm.tempo = 1;
     play();
   }
   document.addEventListener("visibilitychange", ()=> document.hidden ? halt() : play());
@@ -245,5 +246,6 @@
     animate(n, [{transform: "translateX(-105%)"}, {transform: "translateX(0)", offset: .18}, {transform: "translateX(0)", offset: .82}, {transform: "translateX(105%)"}], 1100);
   }
 
-  window.MonFx = {sound, music, unlock, toggleMute, isMuted: ()=> muted, burst, fly, rise, flash, quake, banner, SPECIAL_ICONS};
+  const tempo = rate => bgm.tempo = rate;
+  window.MonFx = {sound, music, tempo, unlock, toggleMute, isMuted: ()=> muted, burst, fly, rise, flash, quake, banner, SPECIAL_ICONS};
 })();
