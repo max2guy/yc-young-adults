@@ -199,6 +199,7 @@
   body .back{display:none;}
   .from-hub body .back{display:inline-flex;}
 </style>
+<link rel="stylesheet" href="battle.css?v=2">
 <script>
   // 돌아가기 버튼은 자료실에서 들어온 경우(?from=hub)에만 보입니다.
   if(new URLSearchParams(location.search).get("from") === "hub") document.documentElement.classList.add("from-hub");
@@ -263,6 +264,11 @@
     <div class="groups" id="view-zodiac" hidden></div>
     <div class="groups" id="view-month" hidden></div>
     <div class="groups" id="view-town" hidden></div>
+    <button type="button" class="battle-open" id="battle-open" hidden>
+      <i aria-hidden="true">✨</i><i aria-hidden="true">⭐</i><i aria-hidden="true">💥</i><i aria-hidden="true">✨</i>
+      <b>⚔️ 몬 배틀 ⚔️</b>
+      <small>누가 이길까? 눌러서 도전!</small>
+    </button>
   </div>
 
   <div class="modal" id="profile">
@@ -583,7 +589,10 @@ function showProfile(data){
   const title = el("h2", "p-name", name);
   title.id = "p-name";
   if(shown.dex){ // 출몰지역: 도감 카드만
-    openSheet(close, dexCard(type, key, data));
+    const fight = el("button", "dex-fight", "⚔️ 이 몬으로 배틀");
+    fight.type = "button";
+    fight.onclick = ()=>{ closeProfile(); MonBattleUI.open(key); };
+    openSheet(close, dexCard(type, key, data), fight);
     return;
   }
   const face = el("div", "p-avatar", [...name].slice(-2).join(""));
@@ -1205,6 +1214,7 @@ function renderGroups(){
 let funView = "blood";
 function showView(name){
   ["list","blood","mbti","zodiac","month","town"].forEach(view => $("view-" + view).hidden = view !== name);
+  $("battle-open").hidden = name !== "town"; // 몬 배틀 버튼은 출몰지역 맨 아래
   document.querySelectorAll("[data-view]").forEach(tab => tab.setAttribute("aria-selected", tab.dataset.view === name));
 }
 document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=> showView(funView = tab.dataset.view));
@@ -1446,5 +1456,8 @@ if(inKakao && !kakaoAndroid){
   openOutside(location.hash);
 }
 </script>
+<script src="battle.js?v=2"></script>
+<script src="battle-fx.js?v=2"></script>
+<script src="battle-ui.js?v=2"></script>
 </body>
 </html>
