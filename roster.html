@@ -87,7 +87,7 @@
   .p-foot{display:flex; align-items:center; gap:8px; margin-top:18px;}
   .p-foot span{margin-right:auto; font-size:12px; color:var(--muted);}
   .p-foot button{height:40px; padding:0 18px; border-radius:12px; border:1px solid var(--line); background:#fff; color:var(--ink); font:700 13px 'Noto Sans KR',sans-serif; cursor:pointer;}
-  .tabs{display:grid; grid-template-columns:repeat(3,1fr) 1.45fr; gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
+  .tabs{display:grid; grid-template-columns:repeat(4,1fr) 1.45fr; gap:4px; padding:4px; margin:0 0 18px; border:1px solid var(--line); border-radius:999px; background:#fff;}
   .tabs button{white-space:nowrap; padding:0 2px; height:38px; border:0; border-radius:999px; background:transparent; color:var(--muted); font:700 14px 'Noto Sans KR',sans-serif; cursor:pointer;}
   .tabs button[aria-selected="true"]{background:var(--sage-dark); color:#fff;}
   .groups{display:grid; grid-template-columns:1fr 1fr; gap:14px 10px; align-items:stretch;}
@@ -105,6 +105,9 @@
   .mate{display:flex; flex-direction:column; align-items:center; gap:2px; width:64px; max-width:100%; padding:0; border:0; background:none; color:var(--ink); font:400 13px/1.25 'Jua','Noto Sans KR',sans-serif; cursor:pointer;}
   .mate svg{width:50px; height:50px; border-radius:50%; overflow:visible; transition:transform .18s cubic-bezier(.3,1.8,.5,1);}
   .mate span{max-width:100%; overflow-wrap:anywhere; text-align:center;}
+  .mate small{font-size:11px; color:var(--c);}
+  .group.now{border-width:3px;}
+  .now-badge{margin-bottom:4px; padding:2px 14px; border-radius:999px; background:#fff; box-shadow:0 0 0 2px var(--line-c); font:400 14px 'Jua','Noto Sans KR',sans-serif; color:var(--c);}
   .mate:hover svg, .mate:focus-visible svg{transform:translateY(-3px) rotate(-6deg) scale(1.08);}
   .mate:active svg{transform:scale(.9);}
   .waiting{font:400 13px 'Jua','Noto Sans KR',sans-serif; color:var(--muted); text-align:center; word-break:keep-all;}
@@ -232,6 +235,7 @@
       <button type="button" role="tab" data-view="blood" aria-selected="true">혈맹</button>
       <button type="button" role="tab" data-view="mbti" aria-selected="false">결맹</button>
       <button type="button" role="tab" data-view="zodiac" aria-selected="false">띠맹</button>
+      <button type="button" role="tab" data-view="month" aria-selected="false">달맹</button>
       <button type="button" role="tab" data-view="town" aria-selected="false">출몰지역</button>
     </nav>
 
@@ -257,6 +261,7 @@
     <div class="groups" id="view-blood" hidden></div>
     <div class="groups" id="view-mbti" hidden></div>
     <div class="groups" id="view-zodiac" hidden></div>
+    <div class="groups" id="view-month" hidden></div>
     <div class="groups" id="view-town" hidden></div>
   </div>
 
@@ -747,6 +752,19 @@ function zodiacOf(birthday){
   return ZODIAC[(year - 4) % 12][0];
 }
 
+// 달맹: 생일의 [월, 일]. 형식이 다르거나 없는 날짜면 null.
+function monthDayOf(birthday){
+  const m = /^\d{4}-(\d{2})-(\d{2})$/.exec(String(birthday || ""));
+  if(!m) return null;
+  const month = +m[1], day = +m[2];
+  return month >= 1 && month <= 12 && day >= 1 && day <= new Date(2000, month, 0).getDate() ? [month, day] : null;
+}
+// [별명, 장식]
+const MONTHS = [
+  ["새해 첫 촛불","⛄"], ["달콤 초코","🍫"], ["새싹 케이크","🌱"], ["벚꽃 케이크","🌸"], ["초록 케이크","🌿"], ["빗방울 케이크","☔"],
+  ["파도 케이크","🌊"], ["수박 케이크","🍉"], ["들녘 케이크","🌾"], ["단풍 케이크","🍁"], ["낙엽 케이크","🍂"], ["성탄 케이크","🎄"]
+];
+
 const INK = "#3A332E";
 const stroke = (d, color, width) => `<path d="${d}" fill="none" stroke="${color || INK}" stroke-width="${width || 2.4}" stroke-linecap="round" stroke-linejoin="round"/>`;
 const dot = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}"/><circle cx="${x + r * .35}" cy="${y - r * .35}" r="${r * .34}" fill="#fff"/>`;
@@ -765,6 +783,18 @@ function dropSvg(kind){
   return `<svg viewBox="0 0 64 74" aria-hidden="true"><ellipse cx="24" cy="70" rx="6" ry="3.500" fill="${fill}"/><ellipse cx="40" cy="70" rx="6" ry="3.500" fill="${fill}"/>`
     + `<path d="M32 3C32 3 6 30 6 47a26 23 0 0 0 52 0C58 30 32 3 32 3z" fill="${fill}"/><ellipse cx="18" cy="34" rx="3.500" ry="7" transform="rotate(35 18 34)" fill="#fff" opacity=".55"/>`
     + face + blush(15, 49, 52) + sparkle + `</svg>`;
+}
+
+// 달맹 마스코트: 달마다 색과 장식이 다른 케이크
+function cakeSvg(month){
+  const cream = ["#BFE3F7","#B98A6A","#CBE8A8","#FFC3D5","#A9DDBF","#BFD3F2","#9FDCE8","#FF9EA0","#F6DC8A","#FFB37A","#D9B08C","#9FD3A8"][month - 1] || "#E4E4DA";
+  const icon = month ? MONTHS[month - 1][1] : "❔";
+  return `<svg viewBox="0 0 64 74" aria-hidden="true"><ellipse cx="32" cy="68" rx="29" ry="5" fill="#E9E2D2"/>`
+    + `<rect x="29" y="14" width="6" height="17" rx="2" fill="#fff" stroke="#E7A9A9" stroke-width="1.5"/><path d="M32 2c5 6 4 11 0 11s-5-5 0-11z" fill="#FFB53C"/>`
+    + `<rect x="8" y="30" width="48" height="38" rx="10" fill="#FFF1D6"/>`
+    + `<path d="M8 41v-1a10 10 0 0 1 10-10h28a10 10 0 0 1 10 10v1q-4 8-8 0q-4 8-8 0q-4 8-8 0q-4 8-8 0q-4 8-8 0q-4 8-8 0z" fill="${cream}"/>`
+    + dot(23, 53, 3.2) + dot(41, 53, 3.2) + stroke("M28 59q4 4 8 0") + blush(16, 48, 59)
+    + `<text x="52" y="24" text-anchor="middle" font-size="17">${icon}</text></svg>`;
 }
 
 // 성경 인물 삽화(직접 그린 고정 그림). 결맹 카드에만 씁니다(사람 얼굴에는 쓰지 않음).
@@ -893,31 +923,33 @@ function avatarSvg(name){
 // 도감 속 이름은 "○○○몬". 연락처 이름은 바꾸지 않습니다.
 const monName = data => String(data.name || "").trim() ? String(data.name).trim() + "몬" : "(이름 없음)";
 
-function mate(p, dex){
+function mate(p, dex, note){
   const name = String(p.data.name || "(이름 없음)");
   const btn = el("button", "mate");
   btn.type = "button";
   btn.innerHTML = avatarSvg(name);
   btn.appendChild(el("span", "", dex ? monName(p.data) : name));
+  if(note) btn.appendChild(el("small", "", note));
   btn.onclick = ()=>{ shown = {type: p.type, key: p.key, dex}; showProfile(p.data); };
   return btn;
 }
 
-function groupCard({title, nick, colors, people, mascot, animal, extra, dex}){
+function groupCard({title, nick, colors, people, mascot, animal, extra, dex, badge, note, empty}){
   const card = el("section", "group" + (extra ? " " + extra : ""));
   ["--c","--soft","--line-c"].forEach((prop, i)=> card.style.setProperty(prop, colors[i]));
   const art = el("div", animal ? "mascot animal" : "mascot");
   if(animal) art.textContent = animal;
   else art.innerHTML = mascot;
   art.setAttribute("aria-hidden", "true");
+  if(badge) card.appendChild(el("span", "now-badge", badge));
   card.append(art, el("div", "group-title", title));
   if(nick) card.appendChild(el("div", "group-nick", nick));
   card.appendChild(el("span", "group-count", people.length + "명"));
   if(people.length){
     const list = el("div", "members");
-    list.append(...people.map(p => mate(p, dex)));
+    list.append(...people.map(p => mate(p, dex, note && note(p))));
     card.appendChild(list);
-  } else card.appendChild(el("div", "waiting", "첫 번째 멤버를 기다려요 💤"));
+  } else card.appendChild(el("div", "waiting", empty || "첫 번째 멤버를 기다려요 💤"));
   return card;
 }
 
@@ -1117,6 +1149,23 @@ function renderGroups(){
   const noZodiac = animals.filter(a => !a[1]).map(a => a[0]);
   if(noZodiac.length) zodiac.push(groupCard({title: "띠맹 미정", nick: "알에서 기다리는 중", colors: REST_COLORS, people: noZodiac, animal: "🥚", extra: "wide rest"}),
     el("p", "groups-note", "생일을 적으면 해당 띠맹으로 들어갑니다."));
+  // 달맹: 태어난 달이 같은 사람. 이번 달부터 차례로, 달 안에서는 날짜순(같은 날은 가나다순).
+  const born = all.map(p => [p, monthDayOf(p.data.birthday)]);
+  const thisMonth = new Date().getMonth() + 1;
+  const months = Array.from({length:12}, (_, i) => (thisMonth - 1 + i) % 12 + 1).map(month => {
+    const now = month === thisMonth;
+    const list = born.filter(b => b[1] && b[1][0] === month).sort((a,b) => a[1][1] - b[1][1]);
+    return groupCard({title: month + "월 달맹", nick: MONTHS[month - 1][0], colors: palettes[(month - 1) % 4], people: list.map(b => b[0]),
+      mascot: cakeSvg(month), note: p => monthDayOf(p.data.birthday)[1] + "일",
+      extra: now ? "wide now" : "", badge: now ? "🎂 이번 달 생일" : "", empty: now ? "이번 달 생일자는 아직 없어요" : ""});
+  });
+  const noMonth = born.filter(b => !b[1]).map(b => b[0]);
+  if(noMonth.length) months.push(groupCard({title: "달맹 미정", nick: "촛불을 기다리는 중", colors: REST_COLORS, people: noMonth, mascot: cakeSvg(0), extra: "wide rest"}),
+    el("p", "groups-note", "생일을 적으면 해당 달맹으로 들어갑니다."));
+  $("view-month").replaceChildren(
+    meaning("달맹", "태어난 ‘달’이 같은 사람들의 동맹. 달콤한 생일 케이크 친구들!", "🎂🕯️🎈🎁🎉"),
+    ...months);
+
   const towns = all.map(p => [p, regionOf(p.data.address)]);
   const counts = {};
   towns.forEach(([, town]) => counts[town] = (counts[town] || 0) + 1);
@@ -1155,7 +1204,7 @@ function renderGroups(){
 // 첫 화면은 정상적인 연락처. Fun Mode를 켜면 맹·출몰지역 화면이 나옵니다.
 let funView = "blood";
 function showView(name){
-  ["list","blood","mbti","zodiac","town"].forEach(view => $("view-" + view).hidden = view !== name);
+  ["list","blood","mbti","zodiac","month","town"].forEach(view => $("view-" + view).hidden = view !== name);
   document.querySelectorAll("[data-view]").forEach(tab => tab.setAttribute("aria-selected", tab.dataset.view === name));
 }
 document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=> showView(funView = tab.dataset.view));
