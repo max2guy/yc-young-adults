@@ -183,3 +183,16 @@
 @keyframes btFlyY{from{top:6%;} to{top:52%;}}
 @keyframes btWing{from{rotate:-14deg;} to{rotate:14deg;}}
 @media (prefers-reduced-motion:reduce){ .bt-armor{animation:none; left:calc(50% - 52px); top:36%;} .bt-armor span::before, .bt-armor span::after{animation:none;} }
+
+/* 내가 조종하는 몬 표시: 나=파랑, 상대=빨강 */
+.bt-who{display:inline-block; margin-right:5px; padding:0 8px; border-radius:999px; background:#D6493F; color:#fff; font-size:12px; line-height:18px; vertical-align:1px;}
+.bt-row.me .bt-who, .bt-vs-card.me .bt-who{background:#2F6FD6;}
+.bt-vs-card .bt-who{margin:0;}
+.bt-row.me .bt-hud{border-color:#2F6FD6; background:#EDF4FF; box-shadow:0 0 0 3px rgba(47,111,214,.35), 0 3px 0 3px rgba(47,111,214,.35);}
+.bt-row.foe .bt-hud{border-color:#D6493F;}
+.bt-vs-card.me{border-color:#2F6FD6;}
+.bt-vs-card.foe{border-color:#D6493F;}
+.bt-mine{position:absolute; left:50%; top:-24px; z-index:2; padding:1px 10px; border:2px solid #fff; border-radius:999px; background:#2F6FD6; color:#fff; font-size:14px; white-space:nowrap; transform:translateX(-50%); animation:btPoint .8s ease-in-out infinite alternate; pointer-events:none;}
+.bt-row.me .bt-stand::before{background:radial-gradient(ellipse at 50% 35%,#A8CBFF 0 55%,#4F86D9 56% 70%,transparent 71%);}
+@keyframes btPoint{to{top:-31px;}}
+@media (prefers-reduced-motion:reduce){ .bt-mine{animation:none;} }

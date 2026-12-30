@@ -140,7 +140,7 @@
     pair.forEach((m, i)=>{
       const card = el("div", "bt-vs-card " + (i ? "foe" : "me"));
       const art = faceNode(m.face, "bt-vs-art");
-      card.append(art, el("b", "", m.name), el("small", "", "⚡ " + (m.special || "힘껏 외치기")));
+      card.append(el("span", "bt-who", i ? "상대" : "나 (내가 조종)"), art, el("b", "", m.name), el("small", "", "⚡ " + (m.special || "힘껏 외치기")));
       stage.appendChild(card);
     });
     stage.appendChild(el("span", "bt-vs-mark", "VS"));
@@ -179,10 +179,14 @@
     const num = el("span", "bt-num"), energy = el("span", "bt-energy"), chips = el("div", "bt-chips");
     const line = el("div", "bt-line");
     line.append(num, energy);
-    hud.append(el("div", "bt-name", f.name), bar, line, chips);
+    // 내가 조종하는 쪽이 헷갈리지 않게 이름표를 붙입니다.
+    const name = el("div", "bt-name");
+    name.append(el("span", "bt-who", cls === "me" ? "나" : "상대"), f.name);
+    hud.append(name, bar, line, chips);
     const sprite = faceNode(f.face, "bt-sprite");
     const stand = el("div", "bt-stand");
     stand.appendChild(sprite);
+    if(cls === "me") stand.appendChild(el("span", "bt-mine", "나 ▼"));
     const row = el("div", "bt-row " + cls);
     if(cls === "foe") row.append(hud, stand); else row.append(stand, hud);
     return {row, sprite, fill, num, energy, chips, ghost};
@@ -375,7 +379,7 @@
 
   function ready(){
     game.busy = false;
-    game.ui.text.textContent = `${game.state.f[0].name}, 무엇을 할까?`;
+    game.ui.text.textContent = `내 차례! ${game.state.f[0].name}, 무엇을 할까?`;
     game.ui.hint.textContent = game.state.hint;
     render(B.snap(game.state));
     if(B.armorReady(game.state)) flyArmor();
@@ -404,7 +408,7 @@
     const {state, mine, foe, ui} = game;
     game.over = true;
     render(B.snap(state));
-    ui.text.textContent = `🏆 ${state.f[state.winner].name}의 승리!`;
+    ui.text.textContent = state.winner === 0 ? `🏆 내가 이겼다! ${state.f[0].name}의 승리!` : `😢 상대 ${state.f[1].name}의 승리…`;
     ui.hint.textContent = `${state.turn}턴 만에 끝났어요.`;
     const winner = ui.sides[state.winner].sprite;
     move(winner, "hop");

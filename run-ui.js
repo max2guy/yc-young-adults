@@ -1,5 +1,5 @@
-// 혈맹 런 화면. roster.html의 members · el · avatarSvg · dropSvg · monName, battle-fx.js의 MonFx를 씁니다.
-// DB 값은 textContent로만 넣습니다. 누구나 아무 몬이나 고를 수 있어서 기록은 남기지 않습니다.
+// 혈맹런 원정대 화면. 게임 계산은 run.js, roster.html의 el · $ 와 battle-fx.js의 MonFx를 씁니다.
+// 청년 정보는 쓰지 않고, 캐릭터는 모두 새로 지은 것입니다. 말씀은 개역개정.
 (function(){
   const R = BloodRun, FX = MonFx;
   const GROUND = 292; // 캔버스에서 땅의 높이(위에서부터)
@@ -13,90 +13,182 @@
   ];
   const THEME_LENGTH = 4200; // 화면 속 거리(약 200m)
 
+  // 캐릭터: 모두 새로 지은 이름과 직접 그린 얼굴(얼굴만)
+  const HEROES = [
+    {id:"tea",    name:"밀크티몬",     blood:"A형",  grade:"보통", role:"지원", verse:["아무 것도 염려하지 말고 … 기도와 간구로", "빌 4:6"], line:"신중하고 꼼꼼한 완벽주의자. 사소한 실수에도 밤잠을 설치지만 친구들을 세심하게 챙겨요."},
+    {id:"pop",    name:"칠리팝몬",     blood:"B형",  grade:"보통", role:"폭발", verse:["주의 영이 계신 곳에는 자유가 있느니라", "고후 3:17"], line:"어디로 튈지 모르는 자유로운 말썽꾸러기. 위기에는 기발한 생각이 번쩍!"},
+    {id:"knight", name:"계피대장몬",   blood:"O형",  grade:"특별", role:"돌격", verse:["강하고 담대하라", "수 1:9"], line:"단순하고 호탕한 리더. 동료를 아끼고 언제나 맨 앞에 서요."},
+    {id:"mint",   name:"민초카카오몬", blood:"AB형", grade:"보통", role:"전략", verse:["지혜가 부족하거든 … 하나님께 구하라", "약 1:5"], line:"멍하게 엉뚱한 말을 하다가도 결정적일 때는 냉철해지는 4차원 천재."},
+    {id:"silver", name:"은설탕몬",     blood:"",     grade:"전설", role:"Rh-", verse:["잃은 것을 찾아내기까지 찾아다니지 아니하겠느냐", "눅 15:4"], line:"달빛 아래서만 태어난 은빛 친구. 잘 섞이지 못해 외롭지만 결정적인 순간의 열쇠를 쥐고 있어요."}
+  ];
+  const byId = id => HEROES.find(h => h.id === id);
+
+  const face = (skin, extra) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48" width="96" height="96">`
+    + `<circle cx="24" cy="27" r="19" fill="${skin}"/>` + extra + `</svg>`;
+  const line = (d, color, width) => `<path d="${d}" fill="none" stroke="${color || "#3A332E"}" stroke-width="${width || 2}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const eye = (x, y, color) => `<circle cx="${x}" cy="${y}" r="2.6" fill="${color || "#3A332E"}"/><circle cx="${x + .9}" cy="${y - .9}" r=".9" fill="#fff"/>`;
+  const cheeks = `<ellipse cx="13" cy="32" rx="3.4" ry="2" fill="#FF8A8A" opacity=".55"/><ellipse cx="35" cy="32" rx="3.4" ry="2" fill="#FF8A8A" opacity=".55"/>`;
+  const FACES = {
+    tea: face("#E3C29C", `<path d="M5 25C5 2 43 2 43 25C36 14 28 17 24 10C20 17 12 14 5 25z" fill="#7A5236"/>`
+      + eye(17, 27) + eye(31, 27) + `<g fill="none" stroke="#C9A227" stroke-width="1.6"><circle cx="17" cy="27" r="6"/><circle cx="31" cy="27" r="6"/></g>`
+      + line("M23 27h2", "#C9A227", 1.6) + line("M37 30q5 6 1 13", "#C9A227", 1.2) + line("M20 37q4 2.5 8 0") + cheeks),
+    pop: face("#FFAD72", `<path d="M7 20L5 6l11 7 3-11 7 10 8-9 1 11 10-4-4 13C32 13 15 13 7 20z" fill="#E8392F"/>`
+      + `<circle cx="11" cy="12" r="2.4" fill="#FFD23A"/><circle cx="26" cy="9" r="2.4" fill="#3DDC84"/><circle cx="37" cy="14" r="2.4" fill="#35B8FF"/>`
+      + eye(17, 27) + line("M28 27q3-3.5 6 0") + `<path d="M18 34q6 9 12 0z" fill="#8E3B3B"/><path d="M22 38q3 6 6 0z" fill="#FF6F7D"/>` + cheeks),
+    knight: face("#D99A5B", `<path d="M20 9C18 1 30-2 36 3c-6 0-7 4-8 7z" fill="#D7372F"/><path d="M5 22C10 8 38 8 43 22l-2 3C32 15 16 15 7 25z" fill="#B7332C"/>`
+      + `<circle cx="24" cy="15" r="3" fill="#FFD45C"/>` + line("M12 23l9 2M36 23l-9 2", "#5A2E12", 2.6) + eye(17, 29) + eye(31, 29)
+      + `<path d="M15 35h18q-2 9-9 9t-9-9z" fill="#8E3B3B"/><path d="M16 35h16v3H16z" fill="#fff"/>` + cheeks),
+    mint: face("#9FE3C8", `<path d="M24 8a19 19 0 0 1 0 38z" fill="#6A4636"/><path d="M5 25C5 4 24 5 24 8v10C18 17 10 18 5 25z" fill="#4FBF9A"/><path d="M43 25C43 4 24 5 24 8v10c6-1 14 0 19 7z" fill="#3D2418"/>`
+      + eye(17, 28, "#C98A12") + eye(31, 28, "#35B8FF") + line("M21 37h6", "#fff", 2) + cheeks),
+    silver: face("#DCE3EE", `<path d="M6 24C8 3 40 3 42 24C34 12 30 20 24 13C18 20 14 12 6 24z" fill="#9AA7C2"/>`
+      + `<path d="M27 3a7 7 0 1 0 6 11 6 6 0 0 1-6-11z" fill="#FFE38A"/>` + line("M14 27q3 3 6 0M28 27q3 3 6 0", "#4A5578", 2.2)
+      + line("M20 36q4 2 8 0", "#4A5578") + `<path d="M10 36l1 2.4 2.4 1-2.4 1-1 2.4-1-2.4-2.4-1 2.4-1zM39 34l.8 1.8 1.8.8-1.8.8-.8 1.8-.8-1.8-1.8-.8 1.8-.8z" fill="#fff"/>`)
+  };
+  const faceUrl = id => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(FACES[id]);
+  function portrait(id, cls){
+    const art = el("div", cls);
+    const img = el("img");
+    img.src = faceUrl(id);
+    img.alt = "";
+    art.appendChild(img);
+    return art;
+  }
+
+  // ── 저장(이 브라우저에만) ──
+  const load = (key, fallback) => { try{ return JSON.parse(localStorage.getItem(key)) ?? fallback; }catch(e){ return fallback; } };
+  const save = (key, value) => { try{ localStorage.setItem(key, JSON.stringify(value)); }catch(e){} };
+  const hasSilver = () => load("exp-silver", false);
+  const today = () => new Date().toLocaleDateString("sv-SE");
+
+  // ── 틀 ──
   const box = el("div", "battle run");
   box.id = "run";
   box.hidden = true;
   box.setAttribute("role", "dialog");
   box.setAttribute("aria-modal", "true");
-  box.setAttribute("aria-label", "혈맹 런");
+  box.setAttribute("aria-label", "혈맹런 원정대");
   const head = el("div", "bt-head");
-  const soundBtn = el("button", "", FX.isMuted() ? "🔇" : "🔊"), closeBtn = el("button", "", "×");
-  soundBtn.type = closeBtn.type = "button";
-  soundBtn.setAttribute("aria-label", "효과음 켜고 끄기");
+  const homeBtn = el("button", "bt-rule", "처음"), soundBtn = el("button", "", FX.isMuted() ? "🔇" : "🔊");
+  const closeBtn = el("button", "", "×");
+  homeBtn.type = soundBtn.type = closeBtn.type = "button";
   closeBtn.setAttribute("aria-label", "게임 닫기");
-  head.append(el("b", "", "🩸 혈맹 런"), soundBtn, closeBtn);
+  soundBtn.setAttribute("aria-label", "효과음 켜고 끄기");
+  head.append(el("b", "", "🩸 혈맹런 원정대"), homeBtn, soundBtn, closeBtn);
   const body = el("div", "bt-body");
   box.append(head, body);
   document.body.appendChild(box);
+  let game = null, party = [];
 
-  let game = null; // {state, frame, last, spare, input, ui, face, hero}
-
-  function stopLoop(){
-    if(game){ cancelAnimationFrame(game.frame); clearTimeout(game.timer); game.frame = 0; }
-  }
+  function stopLoop(){ if(game){ cancelAnimationFrame(game.frame); clearTimeout(game.timer); game.frame = 0; } }
   function stop(){ stopLoop(); game = null; }
-  function close(){ stop(); FX.music(null); box.hidden = true; document.body.style.overflow = ""; }
-
-    // 1) 달릴 몬 고르기
-  function choose(){
-    stop();
-    FX.music("ready");
-    body.className = "bt-body pick";
-    const grid = el("div", "bt-grid");
-    Object.values(members).flat()
-      .sort((a,b)=> String(a.data.name || "").localeCompare(String(b.data.name || ""), "ko"))
-      .forEach(p => {
-        const name = String(p.data.name || "(이름 없음)"), blood = String(p.data.blood || "");
-        const btn = el("button", "bt-pick");
-        btn.type = "button";
-        const tag = el("small", "", R.BLOODS.includes(blood) ? blood : "?형");
-        tag.style.color = COLOR[blood] || "#8E8E80";
-        btn.append(faceNode(name, "bt-face"), el("span", "", monName(p.data)), tag);
-        btn.onclick = ()=> R.BLOODS.includes(blood) ? ready(p, blood) : askBlood(p);
-        grid.appendChild(btn);
-      });
-    body.replaceChildren(el("h3", "", "누가 달릴까요?"), grid);
+  const button = (cls, text, fn) => { const b = el("button", cls, text); b.type = "button"; b.onclick = fn; return b; };
+  function page(cls, ...nodes){
+    body.className = "bt-body " + cls;
+    body.replaceChildren(...nodes);
     body.scrollTop = 0;
   }
 
-  // 혈액형을 안 적은 사람은 이번 판에 달릴 혈맹을 고릅니다(저장하지 않음).
-  function askBlood(p){
+  // 1) 처음 화면
+  function home(){
+    stop();
+    FX.music("ready");
+    const faces = el("div", "exp-faces");
+    ["tea","pop","knight","mint"].forEach(id => faces.appendChild(portrait(id, "exp-face")));
+    const story = el("p", "exp-story", "서로 다르게 지음받았지만 본래 한 가족이던 방울 마을. 누가 더 나은지 비교하기 시작하자 네 편으로 갈라졌고, 다툼은 거대한 믹서 폭풍이 되어 마을을 덮쳤어요. 다시 하나가 되는 길을 찾아 원정을 떠납니다!");
+    page("pick", faces, el("h3", "", "혈맹런 원정대"), story,
+      button("bt-start", "🏃 원정 떠나기", chooseHero),
+      button("exp-menu", "📜 우리 이야기", tale),
+      button("exp-menu", "🌿 오늘의 말씀 친구", quiz),
+      button("exp-menu", "📖 캐릭터 도감", dex),
+      el("p", "exp-note", "혈액형은 재미로 나눈 편일 뿐, 성격이나 믿음을 정하지 않아요."));
+  }
+
+  // 지으심 → 갈라짐 → 화해 → 한 몸
+  const TALE = [
+    ["🌱 지으심", "하나님은 모두를 저마다 다르게, 그러나 한 가족으로 지으셨어요.", "인류의 모든 족속을 한 혈통으로 만드사", "행 17:26"],
+    ["🌪️ 갈라짐", "“누가 더 나아?” 비교하고 다투자 마음에 담이 생겼어요. 믹서 폭풍은 그 다툼에서 자라났어요.", "사람은 외모를 보거니와 나 여호와는 중심을 보느니라", "삼상 16:7"],
+    ["✝️ 화해", "우리가 스스로 허물지 못한 담을 예수님이 허물어 주셨어요. 달리다 만나는 ‘화해 구간’에서는 서로 다른 방울도 모두 힘이 돼요.", "그리스도 예수 안에서 그리스도의 피로 가까워졌느니라", "엡 2:13"],
+    ["🤝 한 몸", "이제 다름은 다툴 이유가 아니라 서로를 돕는 선물이에요.", "너희는 그리스도의 몸이요 지체의 각 부분이라", "고전 12:27"]
+  ];
+  function tale(){
+    page("pick", el("h3", "", "📜 우리 이야기"), ...TALE.map(([title, text, verse, where]) => {
+      const card = el("section", "exp-tale");
+      card.append(el("b", "", title), el("p", "", text), el("small", "", `“${verse}” (${where})`));
+      return card;
+    }), el("p", "exp-note", "혈액형은 재미로 나눈 편일 뿐, 성격이나 믿음을 정하지 않아요."),
+      button("bt-start", "🏃 원정 떠나기", chooseHero));
+  }
+
+  function heroCard(h, onClick){
+    const locked = h.id === "silver" && !hasSilver();
+    const card = button("exp-card" + (locked ? " locked" : ""), "", onClick);
+    card.disabled = locked && !onClick;
+    const top = el("div", "exp-top"), text = el("div", "exp-info");
+    const tag = el("span", "exp-tag", `${h.blood || "희귀 Rh-"} · ${h.role} · ${h.grade}`);
+    tag.style.background = COLOR[h.blood] || "#8FA0C4";
+    text.append(el("b", "", locked ? "???" : h.name), tag);
+    top.append(portrait(h.id, "exp-face"), text);
+    const skill = R.SKILLS[h.id];
+    card.append(top, el("p", "", locked ? "원정을 마치면 아주 낮은 확률(1%)로 만날 수 있어요." : h.line), el("small", "", `✨ ${skill.name} — ${skill.text}`), el("small", "exp-verse", `📖 “${h.verse[0]}” (${h.verse[1]})`));
+    return card;
+  }
+
+  function dex(){
+    const list = HEROES.map(h => heroCard(h, null));
+    list.forEach(c => c.classList.add("still"));
+    page("pick", el("h3", "", "📖 캐릭터 도감"), ...list);
+  }
+
+  // 2) 주자 고르기
+  function chooseHero(){
+    stop();
+    FX.music("ready");
+    const cards = HEROES.map(h => heroCard(h, ()=>{
+      if(h.id === "silver" && !hasSilver()) return;
+      h.id === "silver" ? askBlood(h) : chooseParty(h, h.blood);
+    }));
+    page("pick", el("h3", "", "누가 달릴까요?"), ...cards);
+  }
+  function askBlood(h){
     const list = el("div", "run-bloods");
     R.BLOODS.forEach(blood => {
-      const btn = el("button", "bt-big", blood);
-      btn.type = "button";
-      btn.style.background = COLOR[blood];
-      btn.onclick = ()=> ready(p, blood);
-      list.appendChild(btn);
+      const b = button("bt-big", blood, ()=> chooseParty(h, blood));
+      b.style.background = COLOR[blood];
+      list.appendChild(b);
     });
-    body.replaceChildren(el("h3", "", monName(p.data) + ", 어느 혈맹으로 달릴까요?"), list);
-    body.scrollTop = 0;
+    page("pick", el("h3", "", "은설탕몬은 어떤 방울을 먹을까요?"), list);
   }
 
-  // 2) 설명과 시작 버튼
-  function ready(p, blood){
-    stop();
-    FX.music("ready");
-    body.className = "bt-body vs";
-    const hero = el("div", "run-hero");
-    const drop = el("div", "run-drop");
-    drop.innerHTML = dropSvg(blood);
-    hero.append(faceNode(String(p.data.name || "(이름 없음)"), "bt-face"), drop);
-    const guide = el("ul", "run-guide");
-    [`${blood} 방울만 먹어요. 기운이 차서 계속 달려요`, "다른 혈액형 방울이나 장애물(바위·가시·까마귀·불·구덩이·번개구름)에 닿으면 ❤️ -1", "❤️ 3개, 기운이 다 떨어져도 끝!",
-     "⬆️ 점프(두 번까지) · ⬇️ 슬라이드(꾹)", "📖 성경책은 잃은 생명 회복 (최대 3개), 🛡️ 전신갑주는 잠시 무적"].forEach(t => guide.appendChild(el("li", "", t)));
-    const go = el("button", "bt-start", "🏃 달리기 시작!");
-    go.type = "button";
-    go.onclick = ()=> start(p, blood);
-    const back = el("button", "bt-back", "다른 몬 고르기");
-    back.type = "button";
-    back.onclick = choose;
-    body.replaceChildren(el("h3", "", `${monName(p.data)} · ${blood} 혈맹`), hero, guide, go, back);
-    body.scrollTop = 0;
+  // 3) 응원단(궁합) 고르기
+  function chooseParty(h, blood){
+    party = party.filter(id => id !== h.id && (id !== "silver" || hasSilver())).slice(0, 3);
+    const render = ()=>{
+      const types = [blood].concat(party.map(id => byId(id).blood)).filter(Boolean);
+      const perk = R.synergy(types);
+      const grid = el("div", "exp-party");
+      HEROES.filter(o => o.id !== h.id && (o.id !== "silver" || hasSilver())).forEach(o => {
+        const on = party.includes(o.id);
+        const b = button("bt-pick" + (on ? " on" : ""), "", ()=>{
+          if(on) party = party.filter(id => id !== o.id);
+          else if(party.length < 3) party.push(o.id);
+          render();
+        });
+        b.setAttribute("aria-pressed", on);
+        const tag = el("small", "", o.blood || "Rh-");
+        tag.style.color = COLOR[o.blood] || "#6B7A9E";
+        b.append(portrait(o.id, "bt-face"), el("span", "", o.name), tag);
+        grid.appendChild(b);
+      });
+      const bonus = el("div", "exp-bonus" + (perk.name ? " on" : ""));
+      bonus.append(el("b", "", perk.name || "아직 궁합 없음"), el("small", "", perk.text || "O+A, B+AB, 네 혈액형 모두를 맞춰 보세요"));
+      page("pick", el("h3", "", `${h.name} (${blood}) 응원단 · ${party.length}/3`), grid, bonus,
+        button("bt-start", "🏃 출발!", ()=> start(h, blood, perk)), button("bt-back", "다른 주자 고르기", chooseHero));
+    };
+    render();
   }
 
-  // 3) 달리기
-  function start(p, blood){
+  // 4) 달리기
+  function start(h, blood, perk){
     stop();
     FX.unlock();
     FX.sound("start");
@@ -110,32 +202,40 @@
     hud.append(hearts, mine, points, gauge);
     const canvas = el("canvas", "run-canvas");
     const dpr = Math.min(2, window.devicePixelRatio || 1);
-    const pad = el("div", "run-pad");
+    const pad = el("div", "run-pad three");
     const slide = el("button", "run-btn slide", "⬇️ 슬라이드"), jump = el("button", "run-btn jump", "⬆️ 점프");
-    slide.type = jump.type = "button";
-    pad.append(slide, jump);
+    const special = el("button", "run-btn special"), label = el("span", "", "✨ " + R.SKILLS[h.id].name), meter = el("i");
+    special.append(meter, label);
+    slide.type = jump.type = special.type = "button";
+    special.disabled = true;
+    pad.append(slide, special, jump);
     body.replaceChildren(hud, canvas, pad);
-    // 화면 비율에 맞춰 하늘과 땅을 늘려 빈 띠 없이 채웁니다.
     const tall = Math.max(320, Math.min(640, R.W * (canvas.clientHeight || R.H) / (canvas.clientWidth || R.W)));
-    const up = Math.round((tall - R.H) * .72); // 게임 좌표를 아래로 내리는 만큼
+    const up = Math.round((tall - R.H) * .72);
     canvas.width = R.W * dpr;
     canvas.height = Math.round(tall) * dpr;
     const ctx = canvas.getContext("2d");
     ctx.scale(dpr, dpr);
     ctx.translate(0, up);
 
-    const input = {jump: false, slide: false};
-    const pressJump = e => { e.preventDefault(); input.jump = true; };
-    jump.addEventListener("pointerdown", pressJump);
-    canvas.addEventListener("pointerdown", pressJump);
+    const input = {jump: false, slide: false, skill: false};
+    const press = key => e => { e.preventDefault(); input[key] = true; };
+    jump.addEventListener("pointerdown", press("jump"));
+    canvas.addEventListener("pointerdown", press("jump"));
+    special.addEventListener("pointerdown", press("skill"));
     slide.addEventListener("pointerdown", e => { e.preventDefault(); input.slide = true; slide.classList.add("on"); });
     ["pointerup","pointercancel","pointerleave"].forEach(type => slide.addEventListener(type, ()=>{ input.slide = false; slide.classList.remove("on"); }));
 
-    const face = new Image();
-    face.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
-      avatarSvg(String(p.data.name || "(이름 없음)")).replace("<svg ", '<svg xmlns="http://www.w3.org/2000/svg" width="96" height="96" '));
-    game = {state: R.create(blood), frame: 0, last: 0, spare: 0, count: 2.4, input, ctx, face, p, blood, up, tall: Math.round(tall), bits: [], theme: 0,
-      ui: {hearts, points, fill}};
+    const image = new Image();
+    image.src = faceUrl(h.id);
+    // 오늘의 심리테스트 추천 친구로 달리면 게이지를 절반 채우고 시작(하루 한 번)
+    const gift = load("exp-gift", null);
+    const bonus = gift && gift.day === today() && gift.hero === h.id && !gift.used;
+    if(bonus) save("exp-gift", {...gift, used: true});
+    const state = R.create(blood, 0, {skill: h.id, perk, charge: bonus ? 50 : 0});
+    game = {state, frame: 0, last: 0, spare: 0, count: 2.4, input, ctx, face: image, photo: false, hero: h, blood, perk, up, tall: Math.round(tall), bits: [], theme: 0,
+      ui: {hearts, points, fill, special, meter, mine}};
+    if(bonus) game.note = {text: "심리테스트 선물: 게이지 절반!", left: 2};
     draw();
     game.frame = requestAnimationFrame(loop);
   }
@@ -151,7 +251,8 @@
       g.spare += passed;
       while(g.spare >= 1 / 60){
         g.spare -= 1 / 60;
-        const events = R.step(g.state, 1 / 60, g.input);
+        const events = (g.input.skill ? R.skill(g.state) : []).concat(R.step(g.state, 1 / 60, g.input));
+        g.input.skill = false;
         g.input.jump = false;
         events.forEach(react);
         g.bits.forEach(b => { b.x += b.vx; b.y += b.vy; b.life -= 1 / 60; });
@@ -173,7 +274,7 @@
       FX.sound("hit");
       spark("💥", e.x, e.y, 5);
       game.note = {text: e.type === "wrong" ? e.blood + "은 내 피가 아니야!" : ({pit:"풍덩!", fire:"앗 뜨거!", bird:"까악!", cloud:"찌릿!"})[e.what] || "아야!", left: 1};
-      if(navigator.vibrate) navigator.vibrate(60);
+      try{ navigator.vibrate?.(60); }catch(err){}
     }
     else if(e.type === "bible"){
       FX.sound("heal");
@@ -187,6 +288,20 @@
       if(e.kind === "fast"){ FX.sound("start"); game.note = {text: "💨 질주 구간!", left: 1.4}; }
       if(e.kind === "slow"){ FX.sound("sleep"); game.note = {text: "🐢 천천히…", left: 1.4}; }
     }
+    else if(e.type === "peace"){
+      FX.sound("praise");
+      game.wall = game.state.dist + 270;
+      game.note = {text: "막힌 담이 무너진다!", left: 1.6};
+    }
+    else if(e.type === "peaceEnd"){ game.note = {text: "함께 가요!", left: 1.2}; }
+    else if(e.type === "skill"){
+      FX.sound("armor");
+      spark("✨", R.RUNNER_X, game.state.y, 10);
+      const name = R.SKILLS[e.id].name;
+      game.note = {text: e.id === "mint" ? name + (e.night ? " · 밤!" : " · 낮!") : name + "!", left: 1.4};
+    }
+    else if(e.type === "recharge"){ game.note = {text: "통제 불능! 게이지 재충전!", left: 1.6}; }
+    else if(e.type === "shield"){ FX.sound("block"); spark("🛡️", e.x, e.y, 5); game.note = {text: "보호막이 막았다!", left: 1}; }
     else if(e.type === "smash"){ FX.sound("block"); spark("✨", e.x, e.y, 4); }
   }
 
@@ -325,7 +440,10 @@
       ctx.fillStyle = "rgba(120,100,180,.16)"; ctx.fillRect(0, -g.up, R.W, g.tall);
     }
 
-    s.objects.forEach(o => thing(ctx, o, s.blood));
+    peaceLight();
+    wall();
+    // 친구가 된 방울은 제 색 그대로 빛납니다
+    s.objects.forEach(o => thing(ctx, s.swap > 0 && o.type === "other" ? {...o, type: "own", blood: s.blood} : o, o.friend ? o.blood : s.blood));
 
     // 주인공: 얼굴만. 달릴 때 통통, 슬라이드하면 납작, 두 번 점프하면 빙글
     const h = s.sliding ? R.SLIDE : R.STAND, cx = R.RUNNER_X + R.RUNNER_W / 2;
@@ -338,11 +456,14 @@
       ctx.fillStyle = "rgba(255,200,40," + (.35 + .25 * Math.sin(s.t * 12)) + ")";
       ctx.beginPath(); ctx.arc(0, 0, 36, 0, Math.PI * 2); ctx.fill();
     }
-    ctx.globalAlpha = s.safe > 0 && Math.floor(s.safe * 12) % 2 ? .3 : 1;
+    ctx.globalAlpha = s.ghost > 0 ? .45 : s.safe > 0 && Math.floor(s.safe * 12) % 2 ? .3 : 1;
     const w = s.sliding ? 58 : 50, tall = s.sliding ? 30 : 50;
     if(g.face.complete && g.face.naturalWidth) ctx.drawImage(g.face, -w / 2, -tall / 2, w, tall);
     else { ctx.fillStyle = COLOR[s.blood]; ctx.beginPath(); ctx.arc(0, 0, h / 2, 0, Math.PI * 2); ctx.fill(); }
     ctx.restore();
+
+    effects();
+    peaceBanner();
 
     ctx.font = "16px serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
     g.bits.forEach(b => ctx.fillText(b.text, b.x, b.y));
@@ -353,7 +474,7 @@
       ctx.fillStyle = "#fff"; ctx.fillText(text, R.W / 2, y);
     };
     if(g.count > 0) label(g.count > .4 ? String(Math.ceil((g.count - .4) / .667)) : "달려!", 130, 56);
-    else if(g.note && g.note.left > 0){ label(g.note.text, 60, 22); g.note.left -= 1 / 60; }
+    else if(g.note && g.note.left > 0){ label(g.note.text, s.peace > 0 ? 96 : 60, 22); g.note.left -= 1 / 60; }
 
     g.ui.hearts.textContent = "❤️".repeat(Math.max(0, s.hearts)) + "🤍".repeat(Math.max(0, 3 - s.hearts));
     g.ui.points.textContent = R.score(s) + "점";
@@ -361,25 +482,133 @@
     g.ui.fill.style.background = s.energy > 50 ? "#5CC66F" : s.energy > 22 ? "#F3B63F" : "#EB5757";
   }
 
-  // 4) 결과
+  // 화해 구간: 따뜻한 빛, 무너지는 담, 말씀
+  function peaceLight(){
+    const g = game, s = g.state, ctx = g.ctx;
+    if(s.peace <= 0) return;
+    const alpha = Math.min(1, s.peace / 1.2, (R.PEACE_TIME - s.peace) / .6);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, alpha);
+    const glow = ctx.createLinearGradient(0, -g.up, 0, GROUND);
+    glow.addColorStop(0, "rgba(255,226,130,.75)");
+    glow.addColorStop(1, "rgba(255,248,220,.12)");
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, -g.up, R.W, GROUND + g.up);
+    ctx.fillStyle = "rgba(255,255,255,.22)";
+    for(let i = -2; i <= 2; i++){ // 위에서 내려오는 빛줄기
+      ctx.beginPath(); ctx.moveTo(180 - 8, -g.up); ctx.lineTo(180 + 8, -g.up);
+      ctx.lineTo(180 + i * 92 + 24, GROUND); ctx.lineTo(180 + i * 92 - 24, GROUND); ctx.fill();
+    }
+    ctx.restore();
+  }
+  function wall(){
+    const g = game, s = g.state, ctx = g.ctx;
+    if(g.wall === undefined) return;
+    const x = R.RUNNER_X + (g.wall - s.dist), broken = Math.max(0, R.RUNNER_X + R.RUNNER_W - x);
+    if(x < -220){ g.wall = undefined; return; }
+    for(let row = 0; row < 9; row++) for(let col = 0; col < 2; col++){
+      const fall = broken ? broken * (.6 + ((row * 7 + col * 3) % 5) * .22) : 0;
+      const bx = x + col * 17 + (row % 2) * 5 + (broken ? (col ? 1 : -1) * fall * .35 : 0);
+      const by = GROUND - 16 * (row + 1) + fall * fall / 90;
+      if(by > GROUND - 8) continue;
+      ctx.fillStyle = (row + col) % 2 ? "#B5654A" : "#A4573F";
+      ctx.fillRect(bx, by, 16, 14);
+    }
+  }
+  function peaceBanner(){
+    const g = game, s = g.state, ctx = g.ctx;
+    if(s.peace <= 0 || g.count > 0) return;
+    ctx.save();
+    ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = "rgba(255,255,255,.92)";
+    const top = -g.up + 6; // 주인공과 장애물을 가리지 않게 맨 위에
+    ctx.fillRect(14, top, R.W - 28, 58);
+    ctx.fillStyle = "#7A4E12";
+    ctx.font = "400 17px 'Jua',sans-serif";
+    ctx.fillText("✝️ 화해 구간 · 모든 방울이 힘이 돼요", R.W / 2, top + 16);
+    ctx.font = "400 12px 'Jua',sans-serif";
+    ctx.fillStyle = "#5B4A8A";
+    ctx.fillText("“그는 우리의 화평이신지라 둘로 하나를 만드사” (엡 2:14)", R.W / 2, top + 36);
+    ctx.fillStyle = "#E8B93C";
+    ctx.fillRect(14, top + 52, (R.W - 28) * s.peace / R.PEACE_TIME, 6);
+    ctx.restore();
+  }
+
+  // 스킬 상태를 화면에 겹쳐 그립니다.
+  function effects(){
+    const g = game, s = g.state, ctx = g.ctx;
+    const h = s.sliding ? R.SLIDE : R.STAND, cx = R.RUNNER_X + R.RUNNER_W / 2, cy = GROUND - s.y - h / 2;
+    const ring = (color, r) => { ctx.strokeStyle = color; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke(); };
+    if(s.shield) ring("#7FD3FF", 33);
+    if(s.ghost > 0){ ctx.fillStyle = "rgba(40,20,70,.4)"; ctx.beginPath(); ctx.arc(cx, cy, 38, 0, Math.PI * 2); ctx.fill(); ring("#B58CFF", 38); }
+    if(s.swap > 0) ring("#E8EEF8", 38);
+    if(s.dash > 0){
+      for(let i = 0; i < 6; i++){ ctx.fillStyle = i % 2 ? "#FF7A3C" : "#FFD23A"; ctx.fillRect(cx - 40 - i * 14, cy - 16 + i * 6, 22, 4); }
+    }
+    if(s.stun > 0){
+      ctx.font = "18px serif"; ctx.textAlign = "center";
+      s.objects.filter(o => R.HARM.includes(o.type)).forEach(o => ctx.fillText("💫", o.x + o.w / 2, GROUND - o.y - o.h - 10));
+    }
+    const together = s.peace > 0 || s.swap > 0;
+    g.ui.mine.textContent = together ? "모두 함께!" : g.blood + "만 먹기!";
+    g.ui.mine.style.background = together ? "#C9A227" : COLOR[g.blood];
+    g.ui.meter.style.height = s.charge + "%";
+    g.ui.special.disabled = s.charge < 100;
+  }
+
+  const CHEERS = [
+    "“내게 능력 주시는 자 안에서 내가 모든 것을 할 수 있느니라” (빌 4:13)",
+    "“그는 넘어지나 아주 엎드러지지 아니함은 여호와께서 그의 손으로 붙드심이로다” (시 37:24)",
+    "“오직 여호와를 앙망하는 자는 새 힘을 얻으리니” (사 40:31)",
+    "“두 사람이 한 사람보다 나음은” (전 4:9)"
+  ];
+
+  // 5) 결과
   function finish(){
-    const g = game, s = g.state, points = R.score(s), name = String(g.p.data.name || "(이름 없음)");
+    const g = game, s = g.state, points = R.score(s);
     stopLoop();
     FX.music(null);
     FX.sound("lose");
+    const met = !hasSilver() && Math.random() < .01;
+    if(met) save("exp-silver", true);
     g.timer = setTimeout(()=>{
       if(game !== g) return;
-      body.className = "bt-body pick";
-      const again = el("button", "bt-start", "🏃 다시 달리기"), other = el("button", "bt-back", "다른 몬 고르기");
-      again.type = other.type = "button";
-      again.onclick = ()=> start(g.p, g.blood);
-      other.onclick = choose;
-      const sum = el("p", "run-sum", `${Math.floor(s.dist / 20)}m 달림 · ${g.blood} 방울 ${s.drops}개`);
-      body.replaceChildren(
-        el("h3", "", s.reason === "life" ? "💔 생명을 다 썼어요" : "😵 기운이 다 떨어졌어요"),
-        faceNode(name, "bt-face"), el("div", "run-score", points + "점"), sum, again, other);
-      body.scrollTop = 0;
+      page("pick", el("h3", "", s.reason === "life" ? "💔 생명을 다 썼어요" : "😵 기운이 다 떨어졌어요"),
+        portrait(g.hero.id, "exp-face big"), el("div", "run-score", points + "점"),
+        el("p", "run-sum", `${Math.floor(s.dist / 20)}m 달림 · 방울 ${s.drops}개` + (g.perk.name ? ` · ${g.perk.name}` : "")),
+        ...(s.shared ? [el("p", "exp-word", `🤝 다른 혈액형 방울 ${s.shared}개도 함께 담았어요`)] : []),
+        ...(met ? [el("div", "exp-bonus on", "🌙 은설탕몬을 만났어요! 이제 고를 수 있어요")] : []),
+        el("p", "exp-word", CHEERS[Math.floor(Math.random() * CHEERS.length)]),
+        button("bt-start", "🏃 다시 달리기", ()=> start(g.hero, g.blood, g.perk)),
+        button("bt-back", "처음으로", home));
     }, 900);
+  }
+
+  // ── 오늘의 심리테스트 ──
+  const QUIZ = [
+    ["길 앞에 커다란 젤리곰이 잠들어 있다! 어떻게 할까?", ["깨지 않게 돌아갈 길을 꼼꼼히 찾는다","일단 콕 찔러 본다","친구들 앞에 서서 당당히 지나간다","젤리곰이 무슨 꿈을 꿀지 생각한다"]],
+    ["소풍 날 아침, 비가 온다!", ["챙겨 둔 우산과 비상 계획을 꺼낸다","빗속 소풍이 더 재밌겠다!","“괜찮아, 가자!” 하고 모두를 모은다","빗소리를 들으며 멍하니 있는다"]],
+    ["간식이 딱 하나 남았다.", ["똑같이 나눌 방법을 잰다","가위바위보 말고 새 게임을 만든다","배고픈 친구에게 양보한다","간식에게 이름을 지어 준다"]],
+    ["발표 순서가 갑자기 맨 앞이 됐다.", ["적어 둔 메모를 다시 확인한다","즉석에서 웃기게 시작한다","잘됐다, 먼저 분위기를 띄운다","전혀 다른 방향의 이야기를 꺼낸다"]],
+    ["친구가 울상이다.", ["조용히 차를 건네고 끝까지 듣는다","웃긴 표정으로 일단 웃긴다","“누구야, 같이 가자!”","한참 보다가 핵심을 콕 말한다"]],
+    ["지도에 없는 길을 발견했다.", ["표시를 남기며 조심히 간다","뛰어 들어간다","앞장서서 길을 연다","반대편에서 보면 어떨지 상상한다"]],
+    ["하루가 끝났다. 지금 하고 싶은 것은?", ["내일 할 일을 정리한다","갑자기 밤 산책","친구들과 한바탕 수다","창밖 별 보기"]]
+  ];
+  const TYPES = ["tea","pop","knight","mint"];
+  function quiz(){
+    const [question, answers] = QUIZ[Math.floor(Date.now() / 864e5) % QUIZ.length];
+    const done = load("exp-gift", null);
+    const show = hero => {
+      const h = byId(hero);
+      page("pick", el("h3", "", "🌿 오늘의 말씀 친구"), portrait(h.id, "exp-face big"), el("h3", "", `${h.name} (${h.blood})`), el("p", "exp-story", h.line),
+        el("p", "exp-word", `“${h.verse[0]}” (${h.verse[1]})`),
+        el("div", "exp-bonus on", "오늘 이 친구로 첫 원정을 떠나면 스킬 게이지 절반을 채워 드려요"),
+        button("bt-start", "🏃 원정 떠나기", chooseHero));
+    };
+    if(done && done.day === today()){ show(done.hero); return; }
+    page("pick", el("h3", "", "🌿 오늘의 질문"), el("p", "exp-story", question),
+      ...answers.map((text, i) => button("exp-menu", text, ()=>{ save("exp-gift", {day: today(), hero: TYPES[i], used: false}); show(TYPES[i]); })),
+      el("p", "exp-note", "점을 보는 것이 아니라, 오늘 곁에 둘 말씀과 친구를 고르는 놀이예요."));
   }
 
   function open(){
@@ -387,9 +616,16 @@
     soundBtn.textContent = FX.isMuted() ? "🔇" : "🔊";
     box.hidden = false;
     document.body.style.overflow = "hidden";
-    choose();
+    home();
+  }
+  function close(){
+    stop();
+    FX.music(null);
+    box.hidden = true;
+    document.body.style.overflow = "";
   }
 
+  homeBtn.onclick = home;
   closeBtn.onclick = close;
   soundBtn.onclick = ()=> soundBtn.textContent = FX.toggleMute() ? "🔇" : "🔊";
   box.addEventListener("click", FX.unlock, true);
@@ -399,6 +635,7 @@
     if(!game || !game.frame) return;
     if(e.key === " " || e.key === "ArrowUp"){ e.preventDefault(); if(!e.repeat) game.input.jump = true; }
     if(e.key === "ArrowDown"){ e.preventDefault(); game.input.slide = true; }
+    if(e.key === "Enter" || e.key === "s"){ e.preventDefault(); game.input.skill = true; }
   }, true);
   document.addEventListener("keyup", e => { if(e.key === "ArrowDown" && game) game.input.slide = false; });
   $("run-open").onclick = open;
