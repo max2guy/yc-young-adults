@@ -318,6 +318,7 @@
 
   function open(){
     FX.unlock(); // 누른 순간에 소리를 켤 수 있습니다.
+    soundBtn.textContent = FX.isMuted() ? "🔇" : "🔊";
     box.hidden = false;
     document.body.style.overflow = "hidden";
     choose();

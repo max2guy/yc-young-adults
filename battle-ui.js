@@ -437,6 +437,7 @@
   // key를 주면 그 사람을 내 몬으로 골라 둡니다.
   function open(key){
     FX.unlock(); // 누른 순간에 소리를 켤 수 있습니다.
+    soundBtn.textContent = FX.isMuted() ? "🔇" : "🔊";
     writeHelp();
     help.hidden = true;
     box.hidden = false;
