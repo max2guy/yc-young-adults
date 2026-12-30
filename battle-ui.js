@@ -9,7 +9,7 @@
   box.setAttribute("aria-modal", "true");
   box.setAttribute("aria-label", "몬 배틀");
   const head = el("div", "bt-head");
-  const helpBtn = el("button", "", "❔"), closeBtn = el("button", "", "×");
+  const helpBtn = el("button", "bt-rule", "규칙"), closeBtn = el("button", "", "×");
   helpBtn.type = closeBtn.type = "button";
   helpBtn.setAttribute("aria-label", "규칙 보기");
   const soundBtn = el("button", "", FX.isMuted() ? "🔇" : "🔊");
@@ -137,7 +137,12 @@
     const back = el("button", "bt-back", "다른 상대 고르기");
     back.type = "button";
     back.onclick = ()=> pickFoe(mine);
-    body.replaceChildren(stage, table, el("p", "bt-tip", "수치보다 중요한 건 눈치! 상대의 행동을 읽으면 이깁니다."), go, back);
+    const rules = el("button", "bt-back", "📖 싸우는 법");
+    rules.type = "button";
+    rules.onclick = ()=> help.hidden = false;
+    const links = el("div", "bt-links");
+    links.append(rules, back);
+    body.replaceChildren(stage, table, el("p", "bt-tip", "수치보다 중요한 건 눈치! 상대의 행동(👀)을 읽으면 이깁니다."), go, links);
     body.scrollTop = 0;
   }
 
@@ -341,8 +346,7 @@
     const snap = B.snap(game.state);
     if(await show([
       {msg: `앗! ${b.name}이 나타났다! (${stat(b)})`, snap, fx: {side: 1, kind: "item"}},
-      {msg: `${a.name}, 출동! (${stat(a)})`, snap, fx: {side: 0, kind: "item"}},
-      {msg: "상대의 눈치(👀)를 보고 골라요! 규칙은 위의 ❔", snap}
+      {msg: `${a.name}, 출동! (${stat(a)})`, snap, fx: {side: 0, kind: "item"}}
     ])) turn();
   }
 
