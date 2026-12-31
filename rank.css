@@ -18,8 +18,8 @@
 .rank-actions .rank-go{background:#FFDC6B; box-shadow:0 3px 0 #3A332E;}
 .rank-actions button:disabled{opacity:.5; cursor:default;}
 
-.rank-tabs{display:grid; grid-template-columns:repeat(4,auto); gap:4px; margin:8px 0;}
-.rank-tab{min-width:0; height:36px; padding:0 4px; border:2px solid #E2D5B4; border-radius:999px; background:#fff; color:#3A332E; font:400 14px 'Jua','Noto Sans KR',sans-serif; white-space:nowrap; cursor:pointer;}
+.rank-tabs{display:grid; grid-template-columns:repeat(5,auto); gap:3px; margin:8px 0;}
+.rank-tab{min-width:0; height:36px; padding:0 2px; border:2px solid #E2D5B4; border-radius:999px; background:#fff; color:#3A332E; font:400 13px 'Jua','Noto Sans KR',sans-serif; white-space:nowrap; cursor:pointer;}
 .rank-tab.on{border-color:#3A332E; background:#FFE9A8;}
 .rank-banner{margin:0 0 8px; padding:8px 10px; border:2px solid #C9A227; border-radius:14px; background:#FFF1B8; text-align:center;}
 .rank-result{margin:0; font-size:16px; line-height:1.5; overflow-wrap:anywhere;}

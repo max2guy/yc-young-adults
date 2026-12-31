@@ -18,7 +18,7 @@
   const contactsReady = () => Object.keys(TYPES).every(t => t in members);
   const contactNames = () => Object.values(members).flat().map(p => R.cleanName(p.data && p.data.name)).filter(Boolean);
   const gameOf = id => R.GAMES.find(g => g.id === id);
-  const format = (game, score) => game === "battle" ? `${score}연승` : `${score.toLocaleString("en-US")}점`;
+  const format = (game, score) => game === "battle" ? `${score}연승` : game === "team" ? `별 ${score}개` : `${score.toLocaleString("en-US")}점`;
   const monthOf = key => Number(key.slice(5));
 
   function button(cls, text, fn){
@@ -237,7 +237,7 @@
     if(mine){
       banner.append(line);
       if(sent.note) line.textContent = sent.note;
-      else line.textContent = sent.committed ? "기록을 올렸어요." : `이번 달 최고 기록 ${format(game, sent.kept)}이 그대로 남아 있어요.`;
+      else line.textContent = sent.committed ? "기록을 올렸어요." : `이번 달 최고 기록(${format(game, sent.kept)})이 그대로 남아 있어요.`;
       if(sent.undo){
         const cancel = button("rank-undo", "방금 올린 기록 취소", ()=> undo(game, from, sent, cancel, note));
         banner.append(cancel, note);

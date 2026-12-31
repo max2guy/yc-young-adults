@@ -4,7 +4,8 @@
     {id: "run", title: "혈맹런", tab: "혈맹런", max: 99999},
     {id: "ark", title: "노아의 방주", tab: "방주", max: 99999},
     {id: "cake", title: "열두 달 케이크", tab: "케이크", max: 99999},
-    {id: "battle", title: "몬 배틀", tab: "몬 배틀", max: 99}
+    {id: "battle", title: "몬 배틀", tab: "몬 배틀", max: 99},
+    {id: "team", title: "결맹 드림팀", tab: "드림팀", max: 9999}
   ];
   const gameOf = id => GAMES.find(g => g.id === id);
 
