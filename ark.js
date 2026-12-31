@@ -3,37 +3,50 @@
 // 같은 seed와 같은 입력이면 같은 결과가 나옵니다.
 (function(root){
   const W = 360, H = 470, DECK = 90, DROP_Y = 48, DT = 1 / 120;
-  const TOP = 11, SPECIAL = -1, SPECIAL_R = 18;
+  const TOP = 11, SPECIAL = -1, BOMB = -2, SPECIAL_R = 18; // 0 미만은 동물이 아닙니다(내 띠 공, 폭탄).
   // 15에서 95까지. 고른 간격과 비율 간격을 6:4로 섞었습니다.
   const RADII = Array.from({length: 12}, (_, i) => Math.round((6 * (15 + 80 * i / 11) + 4 * 15 * Math.pow(95 / 15, i / 11))) / 10);
   const GRAVITY = 900, BOUNCE = .1, FRICTION = .35, ITERATIONS = 8, FIXES = 6, SLOP = .3;
-  const COOL = .45, COMBO_TIME = 1.1, COMBO_MAX = 5, GROW = .16;
-  const SPECIAL_EVERY = 15, DOVE_EVERY = 20;
+  const COOL = .28, FALL = 420, GROW = .11, CARROT_GROW = .25;
+  const COMBO_TIME = 1.6, COMBO_MAX = 8;
+  const SPECIAL_EVERY = 15;
   const PIG_BONUS = 500, PAIR_BONUS = 1000;
   const OVER_LIMIT = 2;
+  // 제한 시간(초). 항해 지점 [날짜, 늘어나는 초], 마지막 지점 뒤로는 MARK_EVERY일마다
+  const TIME_START = 60, TIME_MAX = 99, MARKS = [[20, 10], [40, 15], [80, 15], [120, 25], [150, 30]], MARK_EVERY = 40, MARK_ADD = 15;
+  const WANT_TIME = 1, CLOCK_TIME = 8, LEFTOVER = 100;
   // 40일의 항해: 하루 = 한 번 떨어뜨리기
-  const RAIN_DAYS = 40, ARARAT_DAY = 150, STAGE_POINTS = [0, 500, 1500], DOVE_FULL = 200, SHAKE_FULL = 300;
+  const RAIN_DAYS = 40, ARARAT_DAY = 150, STAGE_POINTS = [0, 300, 1000];
   // 날씨
-  const FIRST_WEATHER = [11, 3], GAP_WEATHER = [11, 5]; // [가장 이른 날, 폭]
+  const FIRST_WEATHER = [11, 3], GAP_WEATHER = [12, 7]; // [가장 이른 날, 폭]
   const POOLS = [["wave", "sun"], ["wave", "wind", "sun"], ["wind", "sun"]];
-  const WAVE_WARN = 1.5, WAVE_TIME = 5, WAVE_FORCE = .28;
-  const WIND_DROPS = 5, WIND_FORCE = 200, SUN_DROPS = 6;
+  const WAVE_WARN = 1, WAVE_TIME = 4, WAVE_FORCE = .28;
+  const WIND_DROPS = 5, WIND_FORCE = 430, SUN_DROPS = 6;
+  // 무지개 타임과 아이템
+  const FEVER_FULL = 100, FEVER_TIME = 7, FEVER_BASE = 3, FEVER_RATE = .35; // 합치기마다 (3 + 콤보) × 비율
+  const ITEM_MAX = 3, ITEM_FULL = 50, COMBO_ITEM = 5;
+  const ITEMS = {bomb: 26, magnet: 20, carrot: 16, dove: 14, shake: 12, clock: 6}; // 받는 무게
+  const BOMB_RANGE = 70, BOMB_PUSH = 140, CARROT_MAX = 8;
+  const MAGNET_TIME = 4, PULL = 700, PULL_UP = 420, PULL_SPEED = 220;
+  // 날아가는 선물 [가장 이른 초, 폭]
+  const FIRST_GIFT = [10, 4], GAP_GIFT = [13, 6], GIFT_TIME = 4, GIFT_Y = [138, 44];
   // 흔들기와 탑승 명단, 잠꾸러기
-  const SHAKE_TIME = 1.2, SHAKE_FORCE = .8, SHAKE_RATE = 3.5, SHAKE_HOP = 150, SHAKE_START = 1, SHAKE_MAX = 2;
+  const SHAKE_TIME = 1.2, SHAKE_FORCE = .8, SHAKE_RATE = 3.5, SHAKE_HOP = 150;
   const CALM_AFTER = 1;
-  const WANT_POINTS = 60, WANT_FULL = 200, WANT_TOP = 10;
+  const WANT_POINTS = 25, WANT_TOP = 10;
   const SLEEP_RATE = [0, .07, .12], WAKE_GAP = 24;
 
   // 떨어지는 범위 [가장 작은 단계, 가장 큰 단계]: 지금까지 만든 최고 단계를 따라 올라갑니다.
   // 판 길이를 맞추는 주된 조절 수단입니다.
   const DROPS = [
-    [0,3], [0,3], [0,3],                       // 최고 0~2
-    [0,4], [0,4], [0,4], [0,4], [0,4], [0,4],  // 3~8
-    [0,4], [0,4], [1,4]                        // 9~11
+    [0,3], [0,3], [0,3], // 최고 0~2
+    [0,4], [0,4], [0,4], // 3~5
+    [1,4], [1,4], [1,4], // 6~8
+    [1,5], [1,5], [1,5]  // 9~11
   ];
 
 
-  const radius = tier => tier === SPECIAL ? SPECIAL_R : RADII[tier];
+  const radius = tier => tier < 0 ? SPECIAL_R : RADII[tier];
   const points = tier => (tier + 1) * (tier + 2) / 2;
 
   function rand(s){
@@ -59,9 +72,11 @@
       seed: Math.floor(Math.abs(seed || 1)) % 2147483646 + 1,
       mine: mine >= 0 && mine <= TOP ? mine : -1,
       t: 0, balls: [], ids: 0, cur: 0, next: 0, cool: 0, score: 0, maxTier: 0, pairs: 0, rainbows: 0,
-      merges: 0, owed: 0, dove: 0, doveCount: 0, combo: 0, comboLeft: 0, danger: 0, over: false,
-      day: 0, stage: 0, weather: null, due: 0, past: [], shakes: SHAKE_START, shaking: 0, shakeDir: 1, calm: 0,
+      merges: 0, owed: 0, combo: 0, comboLeft: 0, best: 0, danger: 0, over: false, why: null,
+      day: 0, stage: 0, weather: null, due: 0, past: [], shaking: 0, shakeDir: 1, calm: 0,
       want: null, boards: 0, curSleep: false, nextSleep: false,
+      time: TIME_START, started: false, fever: 0, feverLeft: 0, fevers: 0, magnet: 0,
+      items: ["bomb"], armed: -1, lastItem: null, swapped: false, gift: null, giftIn: 0,
       memory: new Map()
     };
     rand(s); rand(s); // 작은 seed끼리 첫 값이 비슷해지지 않게
@@ -69,9 +84,11 @@
     s.next = roll(s);
     s.due = pick(s, FIRST_WEATHER);
     s.want = wanted(s, -1);
+    s.giftIn = between(s, FIRST_GIFT);
     return s;
   }
   const pick = (s, [from, span]) => from + Math.floor(rand(s) * span);
+  const between = (s, [from, span]) => from + rand(s) * span;
 
   // 탑승 명단: 지금까지의 최고 단계 근처에서, 바로 앞 것과 다르게
   function wanted(s, before){
@@ -82,11 +99,36 @@
     return {tier, need: tier <= 5 ? 2 : 1, got: 0};
   }
 
-  // 햇살이 비치는 동안은 얻는 점수가 2배
+  // 햇살과 무지개 타임은 점수를 각각 2배로(겹치면 4배)
   function award(s, gain){
     if(s.weather && s.weather.kind === "sun") gain *= 2;
+    if(s.feverLeft > 0) gain *= 2;
     s.score += gain;
     return gain;
+  }
+
+  function addTime(s, add, why, out){
+    s.time = Math.min(TIME_MAX, s.time + add);
+    out.push({type: "time", add, why});
+  }
+
+  // 아이템 하나 받기. 방금 받은 것과 같은 것은 나오지 않습니다. 시간은 칸에 넣지 않고 바로 늘립니다.
+  function give(s, why, out){
+    const keys = Object.keys(ITEMS).filter(k => k !== s.lastItem);
+    let n = rand(s) * keys.reduce((sum, k) => sum + ITEMS[k], 0), key = keys[keys.length - 1];
+    for(const k of keys){
+      n -= ITEMS[k];
+      if(n < 0){ key = k; break; }
+    }
+    s.lastItem = key;
+    let full = false;
+    if(key !== "clock"){
+      if(s.items.length < ITEM_MAX) s.items.push(key);
+      else { full = true; s.score += ITEM_FULL; }
+    }
+    out.push({type: "item", key, why, full});
+    if(key === "clock") addTime(s, CLOCK_TIME, "clock", out);
+    return {key, full};
   }
 
   function makeBall(s, tier, x, y){
@@ -123,31 +165,48 @@
     out.push(sky(s, kind, kind === "wave" ? "warn" : "start", dir));
   }
 
-  // 구간이 바뀌면 선물
-  function voyage(s, out){
-    const stage = s.day >= ARARAT_DAY ? 2 : s.day >= RAIN_DAYS ? 1 : 0;
-    if(stage === s.stage) return;
-    s.stage = stage;
-    let gain = STAGE_POINTS[stage];
-    if(stage === 1){
-      if(s.dove < 1){ s.dove = 1; s.doveCount = 0; }
-      else gain += DOVE_FULL;
-    } else {
-      if(s.shakes < SHAKE_MAX) s.shakes++;
-      else gain += SHAKE_FULL;
-      if(s.weather && s.weather.kind === "wave") endWeather(s, out); // 배가 땅에 닿으면 파도는 끝
+  // after일 다음에 만나는 항해 지점
+  function nextMark(after){
+    let from = 0;
+    for(const [day, add] of MARKS){
+      if(after < day) return {day, add, from};
+      from = day;
     }
-    s.score += gain;
-    out.push({type: "stage", stage, points: gain});
+    const day = from + MARK_EVERY * (Math.floor((after - from) / MARK_EVERY) + 1);
+    return {day, add: MARK_ADD, from: day - MARK_EVERY};
   }
+
+  // 항해 지점: 시간이 늘고, 40일·150일은 구간이 바뀌며 보너스도 줍니다.
+  function voyage(s, out){
+    const mark = nextMark(s.day - 1);
+    if(mark.day !== s.day) return;
+    const stage = s.day >= ARARAT_DAY ? 2 : s.day >= RAIN_DAYS ? 1 : 0;
+    if(stage === s.stage){
+      out.push({type: "mark", day: s.day, add: mark.add});
+      addTime(s, mark.add, "mark", out);
+      return;
+    }
+    s.stage = stage;
+    if(stage === 2 && s.weather && s.weather.kind === "wave") endWeather(s, out); // 배가 땅에 닿으면 파도는 끝
+    const e = {type: "stage", stage, points: STAGE_POINTS[stage], add: mark.add, key: null, full: false};
+    s.score += e.points;
+    out.push(e);
+    addTime(s, mark.add, "stage", out);
+    Object.assign(e, give(s, "stage", out));
+  }
+
+  // 지금 손에 든 것: 폭탄을 골랐으면 폭탄, 아니면 다음 차례의 동물
+  const held = s => s.armed >= 0 ? BOMB : s.cur;
 
   function drop(s, x){
     if(s.over || s.cool > 0) return [];
-    const out = [], tier = s.cur, at = clampX(tier, Number.isFinite(x) ? x : W / 2);
+    const out = [], tier = held(s), bomb = tier === BOMB, at = clampX(tier, Number.isFinite(x) ? x : W / 2);
     const b = makeBall(s, tier, at, Math.max(DROP_Y, radius(tier)));
-    b.vy = 60;
-    b.asleep = s.curSleep;
+    b.vy = FALL;
+    b.asleep = !bomb && s.curSleep;
     out.push({type: "drop", tier, x: at, asleep: b.asleep});
+    s.started = true;
+    s.swapped = false;
     s.day++;
     // 햇살은 여섯 번째 동물까지 다 비춘 뒤, 다음 떨어뜨리기에서 끝납니다.
     if(s.weather && s.weather.kind === "sun" && s.weather.left === 0) endWeather(s, out);
@@ -156,18 +215,62 @@
     if(w && w.left > 0){
       w.left--;
       if(w.kind === "wind"){ b.wind = w.dir; if(w.left === 0) endWeather(s, out); }
-    } else if(!w && s.day >= s.due) startWeather(s, out);
+    } else if(!w && s.day >= s.due && s.feverLeft <= 0) startWeather(s, out);
+    s.cool = COOL;
+    // 폭탄을 떨어뜨리면 들고 있던 동물은 그대로 다음 차례입니다.
+    if(bomb){
+      s.items.splice(s.armed, 1);
+      s.armed = -1;
+      return out;
+    }
     s.cur = s.next;
     s.curSleep = s.nextSleep;
     if(s.owed > 0){ s.owed--; s.next = SPECIAL; }
     else s.next = roll(s);
-    s.nextSleep = s.next !== SPECIAL && !s.curSleep && s.stage > 0 && rand(s) < SLEEP_RATE[s.stage];
-    s.cool = COOL;
+    const sleepy = s.next !== SPECIAL && !s.curSleep && s.stage > 0 && rand(s) < SLEEP_RATE[s.stage];
+    s.nextSleep = sleepy && s.feverLeft <= 0;
     return out;
   }
 
+  // 지금 든 것과 다음 것 바꾸기(한 번 떨어뜨릴 때마다 한 번)
+  function swap(s){
+    if(s.over || s.swapped || s.armed >= 0) return [];
+    [s.cur, s.next] = [s.next, s.cur];
+    [s.curSleep, s.nextSleep] = [s.nextSleep, s.curSleep];
+    s.swapped = true;
+    return [{type: "swap"}];
+  }
+
   const waving = s => !!s.weather && s.weather.kind === "wave";
-  const canShake = s => !s.over && s.shakes > 0 && s.shaking <= 0 && !waving(s);
+  const animals = s => s.balls.filter(b => b.tier >= 0);
+
+  function canUse(s, i){
+    const key = s.items[i];
+    if(s.over || !key) return false;
+    if(key === "magnet") return s.magnet <= 0 && s.feverLeft <= 0;
+    if(key === "carrot") return animals(s).some(b => b.tier < TOP);
+    if(key === "dove") return animals(s).length > 0;
+    if(key === "shake") return s.shaking <= 0 && !waving(s);
+    return true;
+  }
+
+  // 아이템 칸 i를 씁니다. 폭탄은 '고르기'만 하고, 떨어뜨릴 때 칸에서 빠집니다.
+  function use(s, i){
+    if(!canUse(s, i)) return [];
+    const key = s.items[i];
+    if(key === "bomb"){
+      s.armed = s.armed === i ? -1 : i;
+      return [{type: "arm", on: s.armed >= 0}];
+    }
+    s.items.splice(i, 1);
+    if(s.armed > i) s.armed--;
+    const out = [{type: "use", key, slot: i}];
+    if(key === "magnet") s.magnet = MAGNET_TIME;
+    else if(key === "carrot") carrot(s, out);
+    else if(key === "dove") dove(s, out);
+    else if(key === "shake") shake(s, out);
+    return out;
+  }
 
   function wake(b, out){
     if(!b.asleep) return;
@@ -176,40 +279,113 @@
   }
 
   // 흔들기: 살짝 튀어 오른 뒤 좌우로 빠르게 흔듭니다.
-  function shake(s){
-    if(!canShake(s)) return [];
-    s.shakes--;
+  function shake(s, out){
     s.shaking = SHAKE_TIME;
     s.shakeDir = rand(s) < .5 ? -1 : 1;
-    const out = [{type: "shake"}];
+    out.push({type: "shake"});
     for(const b of s.balls){
       if(b.touched) b.vy -= SHAKE_HOP;
       wake(b, out);
     }
-    return out;
   }
 
   // 가장 작은 단계의 동물이 모두 선실로 들어갑니다.
-  function dove(s){
-    if(s.over || s.dove < 1) return [];
-    let low = TOP + 1;
-    s.balls.forEach(b => { if(b.tier !== SPECIAL && b.tier < low) low = b.tier; });
-    if(low > TOP) return [];
+  function dove(s, out){
+    const low = Math.min(...animals(s).map(b => b.tier));
     const removed = [];
     s.balls = s.balls.filter(b => {
       if(b.tier !== low){ b.over = 0; return true; }
       removed.push({x: b.x, y: b.y, r: b.r, tier: b.tier});
       return false;
     });
-    s.dove--;
     s.danger = 0;
-    return [{type: "dove", tier: low, removed}];
+    out.push({type: "dove", tier: low, removed});
+  }
+
+  // 한 단계 키웁니다(내 띠 공, 당근).
+  function upgrade(b, seconds){
+    const old = b.r;
+    b.tier++;
+    b.full = radius(b.tier);
+    b.grow = (b.full - old) / seconds;
+    weigh(b);
+  }
+
+  // 당근: 가장 작은 동물들이 한 단계 자랍니다(돼지 제외). 콤보에는 넣지 않습니다.
+  function carrot(s, out){
+    const list = animals(s).filter(b => b.tier < TOP), low = Math.min(...list.map(b => b.tier));
+    for(const b of list.filter(b => b.tier === low).slice(0, CARROT_MAX)){
+      upgrade(b, CARROT_GROW);
+      born(s, b, b.tier, out, "carrot");
+    }
+    s.calm = Math.max(s.calm, CALM_AFTER);
+  }
+
+  // 폭탄: 둘레의 동물이 선실로 피합니다(돼지는 남음). 바깥 동물은 살짝 밀립니다.
+  function explode(s, bomb, out){
+    bomb.dead = true;
+    const removed = [];
+    let gain = 0;
+    for(const b of s.balls){
+      if(b.dead || b.tier === BOMB) continue;
+      const dx = b.x - bomb.x, dy = b.y - bomb.y, d = Math.hypot(dx, dy) || .001, gap = d - b.r;
+      b.over = 0;
+      if(b.tier >= 0 && b.tier < TOP && gap <= BOMB_RANGE){
+        b.dead = true;
+        removed.push({x: b.x, y: b.y, r: b.r, tier: b.tier});
+        gain += points(b.tier);
+      } else if(gap <= BOMB_RANGE * 2){
+        const push = BOMB_PUSH * (1 - Math.max(0, gap - BOMB_RANGE) / BOMB_RANGE);
+        b.vx += dx / d * push;
+        b.vy += Math.max(-push * .5, dy / d * push);
+      }
+    }
+    s.danger = 0;
+    out.push({type: "boom", x: bomb.x, y: bomb.y, removed, points: award(s, gain)});
+  }
+
+  // 선물 잡기
+  function catchGift(s){
+    const g = s.gift;
+    if(s.over || !g) return [];
+    s.gift = null;
+    const out = [{type: "gift", caught: true, x: g.x, y: g.y}];
+    give(s, "gift", out);
+    return out;
+  }
+
+  // 선물은 첫 떨어뜨리기부터 셉니다. 무지개 타임 중에는 새 선물을 미룹니다.
+  function gifts(s, out){
+    s.giftIn -= DT;
+    const g = s.gift;
+    if(g){
+      g.t += DT;
+      const part = g.t / GIFT_TIME;
+      g.x = g.dir > 0 ? -20 + (W + 40) * part : W + 20 - (W + 40) * part;
+      g.y = g.base + Math.sin(g.t * 4) * 8;
+      if(part >= 1){ s.gift = null; out.push({type: "gift", caught: false}); }
+    } else if(s.giftIn <= 0 && s.feverLeft <= 0){
+      const dir = rand(s) < .5 ? -1 : 1, base = between(s, GIFT_Y);
+      s.gift = {x: dir > 0 ? -20 : W + 20, y: base, base, dir, t: 0};
+      s.giftIn = between(s, GAP_GIFT);
+      out.push({type: "giftUp"});
+    }
+  }
+
+  function startFever(s, out){
+    s.feverLeft = FEVER_TIME;
+    s.fever = FEVER_FULL;
+    s.fevers++;
+    out.push({type: "fever", phase: "start"});
+    if(waving(s)) endWeather(s, out);
+    s.curSleep = s.nextSleep = false;
+    for(const b of s.balls) wake(b, out);
   }
 
   // 새로 태어나는 곳은 모두 여기를 지납니다(점수·내 띠·최고 단계·무지개).
   function born(s, b, tier, out, type){
     const mine = s.mine >= 0 && (s.mine === 0 ? tier === 1 && type === "merge" : tier === s.mine);
-    const multi = Math.max(1, Math.min(COMBO_MAX, s.combo));
+    const multi = type === "carrot" ? 1 : Math.max(1, Math.min(COMBO_MAX, s.combo));
     let gain = points(tier) * multi * (mine ? 3 : 1);
     if(tier === TOP) gain += PIG_BONUS;
     gain = award(s, gain);
@@ -222,31 +398,31 @@
     boarding(s, tier, out);
   }
 
-  // 명단의 동물이 태어나면 세고, 다 채우면 흔들기를 하나 줍니다.
+  // 명단의 동물이 태어나면 세고, 다 채우면 시간과 아이템을 줍니다.
   function boarding(s, tier, out){
     const want = s.want;
     if(tier !== want.tier || ++want.got < want.need) return;
-    let gain = award(s, WANT_POINTS * (tier + 1) * want.need);
-    const tool = s.shakes < SHAKE_MAX;
-    if(tool) s.shakes++;
-    else { s.score += WANT_FULL; gain += WANT_FULL; }
+    const gain = award(s, WANT_POINTS * (tier + 1) * want.need);
     s.boards++;
-    out.push({type: "boarded", tier, points: gain, tool, count: want.need});
+    out.push({type: "boarded", tier, points: gain, count: want.need, add: WANT_TIME});
+    addTime(s, WANT_TIME, "want", out);
+    give(s, "want", out);
     s.want = wanted(s, tier);
   }
 
   function counted(s, out){
     s.pairs++;
     s.merges++;
+    s.best = Math.max(s.best, s.combo);
     if(s.merges % SPECIAL_EVERY === 0){
       if(s.next === SPECIAL) s.owed++;
       else { s.next = SPECIAL; s.nextSleep = false; }
       out.push({type: "special"});
     }
-    if(s.dove < 1 && ++s.doveCount >= DOVE_EVERY){
-      s.doveCount = 0;
-      s.dove = 1;
-      out.push({type: "doveReady"});
+    if(s.combo % COMBO_ITEM === 0) give(s, "combo", out);
+    if(s.feverLeft <= 0){
+      s.fever = Math.min(FEVER_FULL, s.fever + (FEVER_BASE + Math.min(s.combo, COMBO_MAX)) * FEVER_RATE);
+      if(s.fever >= FEVER_FULL) startFever(s, out);
     }
   }
 
@@ -263,7 +439,7 @@
       // 돼지 둘이 만나면 둘 다 방주에 타고 또 무지개
       const gain = award(s, PAIR_BONUS * Math.min(COMBO_MAX, s.combo));
       s.rainbows++;
-      out.push({type: "rainbow", x, y, pair: true, points: gain});
+      out.push({type: "rainbow", x, y, pair: true, points: gain, combo: s.combo});
     } else {
       const tier = a.tier + 1, r = radius(tier);
       const n = makeBall(s, tier, Math.max(r, Math.min(W - r, x)), Math.min(H - r, y));
@@ -287,11 +463,7 @@
       out.push({type: "boost", tier: TOP, x: b.x, y: b.y, r: b.r, points: gain, combo: 0, mine: false, id: b.id, from: gold.id});
       return;
     }
-    const old = b.r;
-    b.tier++;
-    b.full = radius(b.tier);
-    b.grow = (b.full - old) / GROW;
-    weigh(b);
+    upgrade(b, GROW);
     born(s, b, b.tier, out, "boost");
   }
 
@@ -401,7 +573,7 @@
       const a = balls[i];
       for(let j = i + 1; j < n && !a.dead; j++){
         const b = balls[j];
-        if(b.dead || (a.tier !== b.tier && a.tier !== SPECIAL && b.tier !== SPECIAL)) continue;
+        if(b.dead || a.tier === BOMB || b.tier === BOMB || (a.tier !== b.tier && a.tier !== SPECIAL && b.tier !== SPECIAL)) continue;
         if(a.tier === SPECIAL && b.tier === SPECIAL) continue;
         if(a.tier === b.tier && (a.asleep || b.asleep)) continue; // 자는 동안은 안 합쳐집니다.
         const dx = b.x - a.x, dy = b.y - a.y, reach = a.r + b.r + .6;
@@ -425,8 +597,8 @@
 
   // 지금 든 동물을 x에서 떨어뜨리면 처음 닿기까지 가는 길. [[x, y], ...]
   function path(s, x){
-    const r = radius(s.cur), w = s.weather;
-    const b = {x: clampX(s.cur, x), y: Math.max(DROP_Y, r), vx: 0, vy: 60, r, wind: w && w.kind === "wind" && w.left > 0 ? w.dir : 0, touched: false};
+    const tier = held(s), r = radius(tier), w = s.weather;
+    const b = {x: clampX(tier, x), y: Math.max(DROP_Y, r), vx: 0, vy: FALL, r, wind: w && w.kind === "wind" && w.left > 0 ? w.dir : 0, touched: false};
     const list = [[b.x, b.y]];
     let t = w && w.kind === "wave" ? w.t : null; // 파도 중에는 길도 같이 밀립니다.
     const hits = () => b.y + r >= H - .5 || s.balls.some(o => {
@@ -472,7 +644,38 @@
       s.shaking -= DT;
       if(s.shaking <= 0){ s.shaking = 0; s.calm = CALM_AFTER; }
     }
+    if(s.magnet > 0){
+      s.magnet -= DT;
+      if(s.magnet <= 0){ s.magnet = 0; s.calm = CALM_AFTER; }
+    }
+    if(s.feverLeft > 0){
+      s.feverLeft -= DT;
+      if(s.feverLeft <= 0){ s.feverLeft = 0; s.fever = 0; s.calm = CALM_AFTER; out.push({type: "fever", phase: "end"}); }
+    }
     return ax;
+  }
+
+  // 자석·무지개 타임: 바닥이나 더미에 닿은 깨어 있는 같은 동물끼리 가장 가까운 짝에게 끌립니다.
+  // 위로 당기는 힘은 중력보다 훨씬 약해서 갑판선 위로 뜨지 않습니다.
+  function pull(s){
+    for(const b of s.balls) b.pulled = false;
+    if(s.magnet <= 0 && s.feverLeft <= 0) return;
+    const list = s.balls.filter(b => b.tier >= 0 && b.touched && !b.asleep);
+    for(const a of list){
+      let near = null, best = Infinity;
+      for(const b of list){
+        if(b === a || b.tier !== a.tier) continue;
+        const d = (b.x - a.x) * (b.x - a.x) + (b.y - a.y) * (b.y - a.y);
+        if(d < best){ best = d; near = b; }
+      }
+      if(!near) continue;
+      const d = Math.sqrt(best) || .001, nx = (near.x - a.x) / d, ny = (near.y - a.y) / d;
+      a.pulled = true;
+      if(a.vx * nx + a.vy * ny < PULL_SPEED){
+        a.vx += nx * PULL * DT;
+        a.vy += Math.max(-PULL_UP, ny * PULL) * DT;
+      }
+    }
   }
 
   // 시간은 DT(1/120초)씩만 흐릅니다.
@@ -493,10 +696,11 @@
       fall(b, ax);
       b.w *= .98;
     }
+    pull(s);
     solve(s, contacts(s));
     for(const b of s.balls){
       const v2 = b.vx * b.vx + b.vy * b.vy;
-      if(b.touched && v2 < 400 && !rough){ b.vx *= .85; b.vy *= .85; b.w *= .8; } // 거의 멈춘 것은 재웁니다.
+      if(b.touched && v2 < 400 && !rough && !b.pulled){ b.vx *= .85; b.vy *= .85; b.w *= .8; } // 거의 멈춘 것은 재웁니다.
       else if(v2 > 1440000){ const k = 1200 / Math.sqrt(v2); b.vx *= k; b.vy *= k; }
       b.x += b.vx * DT;
       b.y += b.vy * DT;
@@ -504,14 +708,16 @@
       walls(b);
     }
     separate(s);
+    for(const b of s.balls) if(b.tier === BOMB && b.touched && !b.dead) explode(s, b, out);
     touch(s, out);
+    if(s.started) gifts(s, out);
 
     // 갑판선 위에 걸친 채 2초가 이어지면 끝. 막 떨어뜨려 지나가는 것은 세지 않습니다.
-    // 파도·흔들기 동안과 그 뒤 1초는 늘지 않습니다.
-    const safe = s.shaking > 0 || waving(s) || s.calm > 0; // 파도 예고도 포함
+    // 파도·흔들기·자석·무지개 타임 동안과 그 뒤 1초는 늘지 않습니다.
+    const safe = s.shaking > 0 || waving(s) || s.calm > 0 || s.magnet > 0 || s.feverLeft > 0; // 파도 예고도 포함
     let danger = 0;
     for(const b of s.balls){
-      if(!safe && b.tier !== SPECIAL && b.touched && b.age > .5 && b.y - b.r < DECK){
+      if(!safe && b.tier >= 0 && b.touched && b.age > .5 && b.y - b.r < DECK){
         if(b.vx * b.vx + b.vy * b.vy < 3600) b.over += DT;
       } else b.over = Math.max(0, b.over - DT * 4);
       if(b.over > danger) danger = b.over;
@@ -519,14 +725,32 @@
     s.danger = danger;
     if(danger >= OVER_LIMIT){
       s.over = true;
-      out.push({type: "over"});
+      s.why = "full";
+      out.push({type: "over", why: "full"});
+      return out;
+    }
+    // 제한 시간: 첫 동물을 떨어뜨린 뒤부터, 무지개 타임에는 멈춥니다.
+    if(s.started && s.feverLeft <= 0){
+      s.time -= DT;
+      if(s.time <= 1e-9){
+        s.time = 0;
+        s.over = true;
+        s.why = "time";
+        const count = s.items.length;
+        if(count){
+          s.score += count * LEFTOVER;
+          out.push({type: "leftover", count, points: count * LEFTOVER});
+        }
+        out.push({type: "over", why: "time"});
+      }
     }
     return out;
   }
 
-  const api = {W, H, DECK, DROP_Y, DT, TOP, SPECIAL, RADII, COOL, DOVE_EVERY, SPECIAL_EVERY, OVER_LIMIT, DROPS,
-    RAIN_DAYS, ARARAT_DAY, COMBO_MAX, WAVE_WARN, WAVE_TIME, SHAKE_TIME, SHAKE_MAX,
-    create, step, drop, dove, shake, canShake, path, radius, clampX, points};
+  const api = {W, H, DECK, DROP_Y, DT, TOP, SPECIAL, BOMB, RADII, COOL, SPECIAL_EVERY, OVER_LIMIT, DROPS,
+    RAIN_DAYS, ARARAT_DAY, COMBO_MAX, COMBO_TIME, WAVE_WARN, WAVE_TIME, SHAKE_TIME,
+    TIME_START, TIME_MAX, MARKS, WANT_TIME, CLOCK_TIME, FEVER_FULL, FEVER_TIME, ITEM_MAX, ITEM_FULL, ITEMS, BOMB_RANGE, MAGNET_TIME, CARROT_MAX, GIFT_TIME, LEFTOVER,
+    create, step, drop, swap, use, canUse, catchGift, held, nextMark, path, radius, clampX, points};
   if(typeof module !== "undefined" && module.exports) module.exports = api;
   else root.ArkGame = api;
 })(this);
