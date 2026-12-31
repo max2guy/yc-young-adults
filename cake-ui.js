@@ -54,7 +54,8 @@
       verse(V.time),
       el("h3", "", "내 생일 달을 골라 주세요"), grid,
       el("p", "exp-note", "내 생일 달 층은 금빛! 올리면 케이크가 넓어지고 점수는 3배예요."),
-      start, mini.button("exp-menu", "그냥 시작", ()=>{ birth = 0; play(G.create(newSeed(), {birth: 0})); }));
+      start, mini.button("exp-menu", "그냥 시작", ()=>{ birth = 0; play(G.create(newSeed(), {birth: 0})); }),
+      ...(window.Rank ? [Rank.viewButton("cake")] : []));
   }
 
   // ── 놀이 화면 ──
@@ -568,6 +569,7 @@
       el("p", "run-sum", `딱 맞은 횟수 ${s.perfects}번 · 완성한 해 ${s.year}년`),
       verse(V.done), verse(V.bless),
       again,
+      ...[window.Rank && Rank.submitButton("cake", s.score)].filter(Boolean),
       mini.button("exp-menu", "처음부터 다시", ()=> play(G.create(newSeed(), {birth: s.birth}))),
       mini.button("bt-back", "처음으로", mini.home));
   }
@@ -580,6 +582,7 @@
       el("div", "run-score", s.score + "점"),
       verse(V.cheer[Math.floor(Math.random() * V.cheer.length)]),
       mini.button("bt-start", "🎂 다시 쌓기", ()=> play(G.create(newSeed(), {birth: s.birth}))),
+      ...[window.Rank && Rank.submitButton("cake", s.score)].filter(Boolean),
       mini.button("bt-back", "처음으로", mini.home));
   }
 })();

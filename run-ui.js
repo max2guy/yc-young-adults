@@ -100,7 +100,8 @@
       button("exp-menu", "📜 우리 이야기", tale),
       button("exp-menu", "🌿 오늘의 말씀 친구", quiz),
       button("exp-menu", "📖 캐릭터 도감", dex),
-      el("p", "exp-note", "혈액형은 재미로 나눈 편일 뿐, 성격이나 믿음을 정하지 않아요."));
+      el("p", "exp-note", "혈액형은 재미로 나눈 편일 뿐, 성격이나 믿음을 정하지 않아요."),
+      ...(window.Rank ? [Rank.viewButton("run")] : []));
   }
 
   // 지으심 → 갈라짐 → 화해 → 한 몸
@@ -580,6 +581,7 @@
         ...(met ? [el("div", "exp-bonus on", "🌙 은설탕몬을 만났어요! 이제 고를 수 있어요")] : []),
         el("p", "exp-word", CHEERS[Math.floor(Math.random() * CHEERS.length)]),
         button("bt-start", "🏃 다시 달리기", ()=> start(g.hero, g.blood, g.perk)),
+        ...[window.Rank && Rank.submitButton("run", points)].filter(Boolean),
         button("bt-back", "처음으로", home));
     }, 900);
   }

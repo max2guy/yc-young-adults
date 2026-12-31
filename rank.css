@@ -1,0 +1,46 @@
+/* 게임 랭킹 창 (게임 화면 .battle(z 40) 위에 뜹니다) */
+.rank{position:fixed; inset:0; z-index:50; display:flex; justify-content:center; align-items:flex-start; padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(30,32,28,.62); font-family:'Jua','Noto Sans KR',sans-serif; color:#3A332E; word-break:keep-all;}
+.rank[hidden], .rank-banner[hidden]{display:none;}
+.rank-card{width:100%; max-width:436px; max-height:100%; overflow-y:auto; overscroll-behavior:contain; padding:10px 12px 14px; border:3px solid #3A332E; border-radius:22px; background:#FBF7EE; box-shadow:0 6px 0 rgba(58,51,46,.4);}
+.rank-head{display:flex; align-items:center; gap:8px;}
+.rank-title{flex:1; min-width:0; margin:0; font-weight:400; font-size:20px;}
+.rank-x{flex:none; width:36px; height:36px; border:2px solid #3A332E; border-radius:50%; background:#fff; color:#3A332E; font-size:20px; line-height:1; cursor:pointer;}
+
+.rank-score-title{margin:4px 0 0; text-align:center; font-size:15px; color:#6d6d63;}
+.rank-my-score{margin:0 0 6px; text-align:center; font-size:30px; color:#E0521F;}
+.rank-label{display:block; margin-bottom:4px; font-size:15px;}
+.rank-input{display:block; width:100%; box-sizing:border-box; height:44px; padding:0 12px; border:2px solid #3A332E; border-radius:14px; background:#fff; color:#3A332E; font:400 18px 'Jua','Noto Sans KR',sans-serif; -webkit-user-select:text; user-select:text;}
+.rank-msg{margin:6px 0 0; font-size:14px; color:#C0392B; text-align:center;}
+.rank-msg:empty{display:none;}
+.rank-note{margin:6px 0 10px; font-size:12.5px; line-height:1.5; color:#6d6d63; text-align:center;}
+.rank-actions{display:grid; grid-template-columns:2fr 1fr; gap:8px;}
+.rank-actions button, .rank-retry, .rank-hall-btn{min-height:44px; border:2px solid #3A332E; border-radius:14px; background:#fff; color:#3A332E; font:400 16px 'Jua','Noto Sans KR',sans-serif; cursor:pointer;}
+.rank-actions .rank-go{background:#FFDC6B; box-shadow:0 3px 0 #3A332E;}
+.rank-actions button:disabled{opacity:.5; cursor:default;}
+
+.rank-tabs{display:grid; grid-template-columns:repeat(4,auto); gap:4px; margin:8px 0;}
+.rank-tab{min-width:0; height:36px; padding:0 4px; border:2px solid #E2D5B4; border-radius:999px; background:#fff; color:#3A332E; font:400 14px 'Jua','Noto Sans KR',sans-serif; white-space:nowrap; cursor:pointer;}
+.rank-tab.on{border-color:#3A332E; background:#FFE9A8;}
+.rank-banner{margin:0 0 8px; padding:8px 10px; border:2px solid #C9A227; border-radius:14px; background:#FFF1B8; text-align:center;}
+.rank-result{margin:0; font-size:16px; line-height:1.5; overflow-wrap:anywhere;}
+.rank-undo{margin-top:6px; padding:5px 12px; border:1px solid #7A6A33; border-radius:999px; background:#fff; color:#6d5a2c; font:400 12.5px 'Jua','Noto Sans KR',sans-serif; cursor:pointer;}
+.rank-undo:disabled{opacity:.5; cursor:default;}
+.rank-row{display:flex; align-items:center; gap:8px; min-height:36px; margin-bottom:4px; padding:2px 10px; border:2px solid #E2D5B4; border-radius:12px; background:#fff;}
+.rank-row.me{border-color:#3A332E; background:#FFE9A8;}
+.rank-place{flex:none; width:36px; text-align:center; font-size:15px;}
+.rank-name{flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:16px;}
+.rank-points{flex:none; font-weight:400; font-size:16px; color:#E0521F; white-space:nowrap; font-variant-numeric:tabular-nums;}
+.rank-game{flex:none; width:52px; font-size:13px; color:#6d6d63; white-space:nowrap;}
+.rank-empty{margin:22px 4px 8px; text-align:center; font-size:15px; line-height:1.6;}
+.rank-sub{margin:6px 0 0; text-align:center; font-size:12px; color:#8E8E80;}
+.rank-retry, .rank-hall-btn{display:block; width:100%; margin-top:10px;}
+.rank-month h3{margin:10px 0 6px; font-weight:400; font-size:17px; text-align:center;}
+
+/* 몬 배틀 결과 버튼: 기술 버튼 자리(약 130px) 안에 들어가게 */
+#battle .bt-end.bt-champ{grid-template-columns:1fr 1fr; gap:6px;}
+#battle .bt-end.bt-champ .bt-next-go{grid-column:1 / -1; height:54px; font-size:21px;}
+#battle .bt-end.bt-champ .rank-submit, #battle .bt-end.bt-champ .bt-back{height:44px; margin:0;}
+#battle .bt-end .rank-submit{background:#FFE9A8; color:#3A332E;}
+#battle .bt-end.bt-two .rank-submit{grid-column:1 / -1; height:44px;}
+#battle .bt-end.bt-champ .bt-back:nth-child(2){grid-column:1 / -1;}
+@media (prefers-reduced-motion:reduce){ .rank *{animation:none !important; transition:none !important;} }

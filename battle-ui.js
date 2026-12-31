@@ -167,7 +167,8 @@
       faceNode(String(mine.data.name || "(이름 없음)"), "bt-face bt-mode-face"),
       el("p", "bt-mode-name", monName(mine.data)),
       mode("⚔️ 한 판 대결", "상대와 난이도를 골라요", ()=> pickFoe(mine)),
-      mode("🏆 3연승 도전", "순한맛, 보통맛, 매운맛 순서로!", ()=> challenge(mine)),
+      mode("🏆 3연승 도전", "순한맛, 보통맛, 매운맛! 이기면 계속 이어져요", ()=> challenge(mine)),
+      ...(window.Rank ? [Rank.viewButton("battle")] : []),
       backButton("몬 바꾸기", pickMine));
     body.scrollTop = 0;
   }
@@ -187,6 +188,15 @@
     versus(mine, foes[0], {foes, i: 0});
   }
   const ROUNDS = ["easy", "normal", "hard"];
+  const roundLevel = i => ROUNDS[i] || "hard"; // 4번째부터는 계속 매운맛
+  // 3연승 뒤의 상대: 바로 앞 상대와 다른 사람(사람이 없으면 같은 사람)
+  function moreFoe(mine, streak, hp){
+    const last = streak.foes[streak.i], others = everyone().filter(p => p.key !== mine.key);
+    const rest = others.filter(p => p.key !== last.key), pool = rest.length ? rest : others;
+    if(!pool.length) return pickMine();
+    const foe = pool[Math.floor(Math.random() * pool.length)];
+    versus(mine, foe, {foes: streak.foes.slice(0, streak.i + 1).concat(foe), i: streak.i + 1, hp});
+  }
 
   // 특기 두 줄. 정보가 없으면 효과가 있는 척하지 않습니다.
   function traitLines(m){
@@ -228,12 +238,13 @@
 
     const dock = el("div", "bt-go");
     if(streak){
-      const lv = B.LEVELS[ROUNDS[streak.i]];
+      const lv = B.LEVELS[roundLevel(streak.i)];
       const dots = el("span", "bt-dots");
       ROUNDS.forEach((_, i) => dots.appendChild(el("i", i < streak.i ? "won" : i === streak.i ? "now" : "")));
       dots.setAttribute("aria-hidden", "true");
       const round = el("div", "bt-round");
-      round.append(el("b", "", `${streak.i + 1} / 3번째 상대`), dots, el("span", "", `${lv.icon} ${lv.name}`));
+      const more = streak.i >= ROUNDS.length;
+      round.append(el("b", "", more ? `${streak.i + 1}번째 상대` : `${streak.i + 1} / 3번째 상대`), ...(more ? [] : [dots]), el("span", "", `${lv.icon} ${lv.name}`));
       dock.appendChild(round);
     } else {
       const picks = el("div", "bt-lvs");
@@ -293,7 +304,7 @@
   function start(mine, foe, streak){
     stop();
     const a = info(mine), b = info(foe);
-    const state = B.create(a, b, streak ? {level: ROUNDS[streak.i], hp: streak.hp} : {level});
+    const state = B.create(a, b, streak ? {level: roundLevel(streak.i), hp: streak.hp} : {level});
     [a, b].forEach((m, i) => state.f[i].face = m.face);
     FX.unlock();
     FX.sound("start");
@@ -531,20 +542,20 @@
 
   function result(){
     const {state, mine, foe, streak, ui} = game;
-    const won = state.winner === 0, champion = won && streak && streak.i === 2;
+    const won = state.winner === 0, champion = won && streak && streak.i >= 2;
     game.over = true;
     fastBtn.hidden = true;
     clearTip();
     render(B.snap(state));
     ui.hint.textContent = `${state.turn}턴 만에 끝났어요.`;
     if(!streak) ui.text.textContent = won ? `🏆 내가 이겼다! ${state.f[0].name}의 승리!` : `😢 상대 ${state.f[1].name}의 승리…`;
-    else if(champion) ui.text.textContent = `🏆 3연승! 오늘의 챔피언 ${state.f[0].name}`;
+    else if(champion) ui.text.textContent = streak.i === 2 ? `🏆 3연승! 오늘의 챔피언 ${state.f[0].name}` : `🎉 ${streak.i + 1}연승!`;
     else if(won){
       const hp = B.nextHp(state);
       ui.text.textContent = `🎉 ${streak.i + 1}번째 상대를 이겼어요!`;
       const got = hp - state.f[0].hp;
       ui.hint.textContent = got ? `체력을 ${got} 회복했어요. (${hp}/${state.f[0].maxHp})` : `체력이 가득해요! (${hp}/${state.f[0].maxHp})`;
-    } else ui.text.textContent = `${streak.i + 1}번째 상대에서 멈췄어요`;
+    } else ui.text.textContent = streak.i ? `${streak.i}연승에서 멈췄어요` : "1번째 상대에서 멈췄어요";
     const winner = ui.sides[state.winner].sprite;
     move(winner, "hop");
     FX.music(null);
@@ -569,10 +580,19 @@
         end.classList.add("bt-next");
         add("다음 상대 ▶", ()=> versus(mine, next.foes[next.i], next));
         add("그만하기", ()=> pickMode(mine), "bt-back");
+      } else if(champion){
+        const hp = B.nextHp(state);
+        end.classList.add("bt-champ");
+        add("계속 도전 ▶", ()=> moreFoe(mine, streak, hp), "bt-big bt-next-go");
+        const rank = window.Rank && Rank.submitButton("battle", streak.i + 1, "bt-big");
+        if(rank) end.appendChild(rank);
+        add("그만하기", ()=> pickMode(mine), "bt-back");
       } else if(streak){
         end.classList.add("bt-two");
         add("다시 도전", ()=> challenge(mine));
         add("몬 바꾸기", pickMine);
+        const rank = window.Rank && Rank.submitButton("battle", streak.i, "bt-big"); // 0승이면 null
+        if(rank) end.appendChild(rank);
       } else {
         add("다시 붙기", ()=> start(mine, foe));
         add("다른 상대", ()=> pickFoe(mine));

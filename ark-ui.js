@@ -50,7 +50,8 @@
       el("p", "exp-note", "누르고 좌우로 옮긴 뒤 떼면 떨어져요. 점선 위까지 쌓이면 끝나요."),
       el("p", "exp-word", BOARD),
       el("h3", "", "내 띠를 골라 보세요"), grid, start,
-      el("p", "exp-note", "띠는 재미로 나눈 편일 뿐, 운세나 성격과는 상관없어요."));
+      el("p", "exp-note", "띠는 재미로 나눈 편일 뿐, 운세나 성격과는 상관없어요."),
+      ...(window.Rank ? [Rank.viewButton("ark")] : []));
   }
 
   // ── 게임 화면 ──
@@ -498,6 +499,7 @@
         el("p", "run-sum", `태운 동물 ${s.pairs}쌍 · 무지개 ${s.rainbows}번`),
         el("p", "exp-word", ENDINGS[Math.floor(Math.random() * ENDINGS.length)]),
         button("bt-start", "🚢 다시 하기", ()=> play()),
+        ...[window.Rank && Rank.submitButton("ark", s.score)].filter(Boolean),
         button("bt-back", "처음으로", mini.home));
     }, 900);
   }
