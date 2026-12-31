@@ -1,7 +1,7 @@
 # yc-young-adults — Codex Handoff (v0.6.0)
 
 ## 현재 상태
-- 브랜치 `main`, 최신 커밋: "드림팀 연속 미션 도전"(정확한 해시는 `git log`)
+- 브랜치 `main`, 최신 커밋: "Fun Mode 첫 화면에 랭킹 버튼"(정확한 해시는 `git log`)
 - 저장소: https://github.com/max2guy/yc-young-adults (Public)
 - 배포: https://max2guy.github.io/yc-young-adults/
 
@@ -49,6 +49,7 @@
   - 저장: `members/scores/{YYYY-MM 한국시간}/{run|ark|cake|battle|team}/{이름}` = `{s, t}`. 규칙은 기존 `members` 공개 규칙을 그대로 씀. `members`를 잠그면 랭킹도 함께 잠기니 따로 경로·규칙을 마련할 것
   - 연락처에 있는 이름만(교역자 포함) 올리고 보여 줌. 같은 이름은 한 사람, 그 달 최고 기록만(transaction). 매달 새로 시작, 10위까지만 공개, 지난달들 1등은 명예의 전당
   - 누구나 DB에 쓸 수 있어 조작·남의 이름 사용을 막지 못함(사용자에게 알림). 잘못된 기록은 해당 이름 칸만 지우면 됨
+  - Fun Mode 탭 아래 "🏆 랭킹 · 명예의 전당" 버튼(`#rank-open`): 보고 있던 탭의 게임 랭킹부터 엶(`RANK_OF`, `Rank.open`). 명예의 전당은 별도 페이지 없이 랭킹 창 안에 둠(2026-12-31 사용자 결정)
   - 게임에 붙일 때 `Rank.viewButton(game)`, `Rank.submitButton(game, 점수)`. 창이 열려 있는 동안 키 입력은 밑의 게임으로 가지 않음
 - **작은 게임 3개**(2026-12-31 사용자 승인): 공통 틀 `mini.js`(`MiniGame.create` — 화면 틀, `loop`, 화면을 떠나면 취소되는 `later`, Escape). 각각 계산 파일(DOM 없음, node에서 require 가능) + 화면 + css. 여는 버튼은 해당 탭 맨 아래, `showView`가 표시 제어. 사진은 쓰지 않고, 방주·케이크·드림팀(연속 도전)은 랭킹에 점수를 올릴 수 있음. 말씀은 모두 개역개정 본문과 대조함(추가하면 다시 대조)
   - **노아의 방주**(띠맹 `#ark-open`, `ark*.js`): 같은 동물 둘 → 다음 띠 동물(12단계), 자체 원 물리. 내 띠 공(합치기 15번마다, 어느 띠든 같은 횟수), 비둘기(20번마다, 가장 작은 동물 치움), 돼지 탄생 = 무지개. 판 길이는 `DROPS` 표로 조절(모의실험 중앙값 약 2분 20초)

@@ -320,5 +320,8 @@
     return b;
   }
 
-  window.Rank = {viewButton, submitButton, close};
+  // 게임 밖(Fun Mode 첫 화면)의 버튼에서 엽니다. from: 닫은 뒤 초점이 돌아갈 버튼
+  const open = (game, from) => openBoard(game, from, null);
+
+  window.Rank = {open, viewButton, submitButton, close};
 })();

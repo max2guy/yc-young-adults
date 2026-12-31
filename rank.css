@@ -1,6 +1,10 @@
 /* 게임 랭킹 창 (게임 화면 .battle(z 40) 위에 뜹니다) */
 .rank{position:fixed; inset:0; z-index:50; display:flex; justify-content:center; align-items:flex-start; padding:calc(10px + env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom)); background:rgba(30,32,28,.62); font-family:'Jua','Noto Sans KR',sans-serif; color:#3A332E; word-break:keep-all;}
 .rank[hidden], .rank-banner[hidden]{display:none;}
+body:has(.rank:not([hidden])){overflow:hidden;} /* 창 뒤의 화면이 따라 움직이지 않게 */
+/* Fun Mode 첫 화면의 랭킹 버튼 */
+.rank-open{display:block; width:100%; min-height:46px; margin:0 0 18px; padding:0 12px; border:2px solid #C9A227; border-radius:999px; background:#FFF1B8; box-shadow:0 3px 0 #C9A227; color:#3A332E; font:400 17px 'Jua','Noto Sans KR',sans-serif; white-space:nowrap; cursor:pointer;}
+.rank-open:active{transform:translateY(2px); box-shadow:0 1px 0 #C9A227;}
 .rank-card{width:100%; max-width:436px; max-height:100%; overflow-y:auto; overscroll-behavior:contain; padding:10px 12px 14px; border:3px solid #3A332E; border-radius:22px; background:#FBF7EE; box-shadow:0 6px 0 rgba(58,51,46,.4);}
 .rank-head{display:flex; align-items:center; gap:8px;}
 .rank-title{flex:1; min-width:0; margin:0; font-weight:400; font-size:20px;}

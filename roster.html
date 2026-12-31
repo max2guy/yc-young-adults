@@ -204,7 +204,7 @@
 <link rel="stylesheet" href="ark.css?v=1">
 <link rel="stylesheet" href="cake.css?v=1">
 <link rel="stylesheet" href="team.css?v=2">
-<link rel="stylesheet" href="rank.css?v=2">
+<link rel="stylesheet" href="rank.css?v=3">
 <script>
   // 돌아가기 버튼은 자료실에서 들어온 경우(?from=hub)에만 보입니다.
   if(new URLSearchParams(location.search).get("from") === "hub") document.documentElement.classList.add("from-hub");
@@ -244,6 +244,7 @@
       <button type="button" role="tab" data-view="month" aria-selected="false">달맹</button>
       <button type="button" role="tab" data-view="town" aria-selected="false">출몰지역</button>
     </nav>
+    <button type="button" class="rank-open" id="rank-open" hidden>🏆 랭킹 · 명예의 전당</button>
 
     <div class="grid" id="view-list">
       <section class="col">
@@ -1249,10 +1250,14 @@ function showView(name){
 document.querySelectorAll("[data-view]").forEach(tab => tab.onclick = ()=> showView(funView = tab.dataset.view));
 function setMode(fun){
   $("tabs").hidden = !fun;
+  $("rank-open").hidden = !fun;
   $("mode-normal").setAttribute("aria-pressed", !fun);
   $("mode-fun").setAttribute("aria-pressed", fun);
   showView(fun ? funView : "list");
 }
+// 보고 있던 탭의 게임 랭킹부터 엽니다.
+const RANK_OF = {blood:"run", mbti:"team", zodiac:"ark", month:"cake", town:"battle"};
+$("rank-open").onclick = ()=> Rank.open(RANK_OF[funView], $("rank-open"));
 $("mode-normal").onclick = ()=> setMode(false);
 $("mode-fun").onclick = ()=> setMode(true);
 
@@ -1495,7 +1500,7 @@ if(inKakao && !kakaoAndroid){
 <script src="battle.js?v=9"></script>
 <script src="battle-fx.js?v=11"></script>
 <script src="rank.js?v=2"></script>
-<script src="rank-ui.js?v=2"></script>
+<script src="rank-ui.js?v=3"></script>
 <script src="battle-ui.js?v=14"></script>
 <script src="run.js?v=7"></script>
 <script src="run-ui.js?v=8"></script>
