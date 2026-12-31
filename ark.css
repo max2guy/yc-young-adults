@@ -15,19 +15,33 @@
 .ark-grid .bt-pick{padding:7px 2px 6px;}
 .ark-grid .bt-pick.on{border-color:#D9A011; background:#FFF1B8; box-shadow:0 0 0 3px #D9A011;}
 .ark-face{font-size:28px; line-height:1.15;}
+.ark-how{margin:0 0 8px; padding:8px 12px; border:2px solid #E2D5B4; border-radius:16px; background:#fff; color:#3A332E; font-size:13.5px; line-height:1.5; word-break:keep-all;}
+.ark-how p{margin:3px 0;}
 
 /* 게임 화면 */
 .ark .bt-body.ark-play{background:#3F7DB0; touch-action:none; -webkit-touch-callout:none; overflow:hidden;}
-.ark-hud{flex:none; display:grid; grid-template-columns:1fr auto auto; gap:8px; padding:5px 10px; background:#5E3718; color:#fff;}
+.ark-hud{flex:none; display:grid; grid-template-columns:1fr auto auto; gap:3px 8px; padding:4px 10px; background:#5E3718; color:#fff;}
 .ark-cell{display:flex; align-items:center; gap:6px; min-width:0; padding:2px 10px; border-radius:999px; background:rgba(255,255,255,.14);}
 .ark-cell small{font-size:12px; opacity:.8;}
 .ark-cell strong{font-weight:400; font-size:21px; color:#FFE27A; font-variant-numeric:tabular-nums;}
 .ark-next{width:34px; height:34px;}
 .ark-best{min-width:30px; font-size:25px; line-height:34px; text-align:center;}
+.ark-voyage{grid-column:1 / -1; display:flex; justify-content:space-between; align-items:center; gap:10px; height:20px; font-size:13.5px; line-height:20px; white-space:nowrap;}
+.ark-trip{display:flex; flex:1; align-items:center; gap:7px; min-width:0;}
+.ark-day{min-width:64px; font-variant-numeric:tabular-nums;}
+.ark-bar{flex:1; max-width:130px; height:6px; overflow:hidden; border-radius:3px; background:rgba(255,255,255,.25);}
+.ark-bar[hidden]{display:none;}
+.ark-bar i{display:block; width:0; height:100%; background:#8FD3FF;}
+.ark-want{display:inline-block; padding:0 10px; border-radius:999px; background:#FFF1B8; color:#4A2E18;}
 .ark-stage{position:relative; flex:1 1 0; min-height:0; touch-action:none; cursor:pointer;}
 .ark-canvas{position:absolute; left:0; top:0; width:100%; height:100%; touch-action:none;}
 .ark-layer{position:absolute; inset:0; overflow:hidden; pointer-events:none;}
-.ark-dove{position:relative; flex:none; overflow:hidden; height:50px; margin:6px 10px 8px; padding:0 8px; border:3px solid #fff; border-radius:16px; background:#6B5A4A; color:#fff; font:400 16px 'Jua','Noto Sans KR',sans-serif; text-shadow:0 1px 0 rgba(0,0,0,.45); white-space:nowrap; touch-action:none; cursor:pointer;}
+.ark-tools{flex:none; display:flex; gap:8px; margin:6px 10px 8px;}
+.ark-dove, .ark-shake{position:relative; overflow:hidden; min-width:0; height:50px; padding:0 4px; border:3px solid #fff; border-radius:16px; background:#6B5A4A; color:#fff; font:400 15px 'Jua','Noto Sans KR',sans-serif; text-shadow:0 1px 0 rgba(0,0,0,.45); white-space:nowrap; touch-action:none; cursor:pointer;}
+.ark-dove{flex:1.35;}
+.ark-shake{flex:1; background:#B96F2C;}
+.ark-shake:disabled{cursor:default; background:#6B5A4A; border-color:rgba(255,255,255,.45);}
+.ark-shake:not(:disabled):active{transform:translateY(2px);}
 .ark-dove i{position:absolute; left:0; top:0; bottom:0; width:0; background:#4F93C9; transition:width .3s;}
 .ark-dove span{position:relative;}
 .ark-dove:disabled{cursor:default; border-color:rgba(255,255,255,.45);}
@@ -47,14 +61,24 @@
 @keyframes arkRise{from{translate:0 60px; scale:.7;}}
 @keyframes arkPop{from{transform:scale(.4); opacity:0;}}
 
+/* 40일·150일 알림: 얇게 */
+.ark-stage-card{position:absolute; left:12px; right:12px; padding:5px 10px 6px; border:2px solid #fff; border-radius:14px; background:rgba(40,70,110,.92); color:#fff; text-align:center; word-break:keep-all; box-shadow:0 6px 16px rgba(0,0,0,.3); animation:arkFade 3.5s ease both;}
+.ark-stage-card b{display:block; font-weight:400; font-size:17px; color:#FFE27A;}
+.ark-stage-card p{margin:2px 0 0; font-size:11.5px; line-height:1.45;}
+
 /* 결과 */
 .ark-result-face{margin:0 auto; width:116px; height:116px; border:5px solid #D9A011; border-radius:50%; background:#FFF1B8; font-size:68px; line-height:106px; text-align:center; animation:arkPop .5s cubic-bezier(.2,1.8,.4,1) both;}
 .ark-nick{margin:8px 0 2px; text-align:center; font-size:17px;}
+.ark-days{margin:4px 0 0; text-align:center; font-size:15px;}
+.ark-title{margin:2px 0; text-align:center; font-size:16px; color:#B07A0A;}
 
 @media (max-height:600px){
-  .ark-dove{height:42px; margin:4px 10px 5px;}
-  .ark-hud{padding:3px 10px;}
+  .ark-dove, .ark-shake{height:42px;}
+  .ark-tools{margin:4px 10px 5px;}
+  .ark-hud{gap:2px 8px; padding:2px 10px;}
+  .ark-next{width:30px; height:30px;}
+  .ark-best{line-height:30px; font-size:22px;}
 }
 @media (prefers-reduced-motion:reduce){
-  .ark-art-crew, .ark-art-hull, .ark-dove, .ark-rainbow i, .ark-full, .ark-result-face{animation:none !important;}
+  .ark-art-crew, .ark-art-hull, .ark-dove, .ark-stage-card, .ark-rainbow i, .ark-full, .ark-result-face{animation:none !important;}
 }

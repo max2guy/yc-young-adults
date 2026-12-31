@@ -228,7 +228,7 @@
     banner.hidden = !mine;
     const list = el("div", "rank-list");
     const hallBtn = button("rank-hall-btn", "🏛️ 명예의 전당", ()=> openHall(game, from, sent));
-    view(`🏆 ${monthOf(month)}월 랭킹`, tabs, banner, list, hallBtn);
+    view(`🏆 ${monthOf(month)}월 랭킹`, tabs, el("p", "rank-reset", "매월 1일 초기화됩니다"), banner, list, hallBtn);
     current.focus();
 
     const line = el("p", "rank-result");
@@ -250,14 +250,14 @@
         ? `🎉 ${me.name}님, 이번 달 ${me.place}위예요!`
         : `${me.name}님은 지금 ${me.place}위예요. 다음엔 10위 안으로!`;
       if(!ranked.length){
-        list.replaceChildren(el("p", "rank-empty", "아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!"), el("p", "rank-sub", "매달 1일에 새로 시작해요."));
+        list.replaceChildren(el("p", "rank-empty", "아직 기록이 없어요. 첫 번째 주인공이 되어 보세요!"));
         return;
       }
       list.replaceChildren(...ranked.slice(0, 10).map(r => {
         const row = el("div", "rank-row" + (mine && !sent.note && r.name === sent.name ? " me" : ""));
         row.append(el("span", "rank-place", ["🥇","🥈","🥉"][r.place - 1] || `${r.place}위`), el("span", "rank-name", r.name), el("b", "rank-points", format(game, r.score)));
         return row;
-      }), el("p", "rank-sub", "매달 1일에 새로 시작해요."));
+      }));
     }, ()=> openBoard(game, from, sent));
   }
 
